@@ -1,0 +1,112 @@
+BLUE HOLOGRAM  /  REAL-TIME 3D IMPLEMENTATION
+Paste this entire prompt into a coding agent with the numbered image references.
+The instructions start here.
+
+Build the working audio-reactive hologram shown in the reference images. Implement the feature, run it, inspect it and deliver the source, setup commands and test results. Use Brazilian Portuguese for all controls and the handoff. If I give you an existing repository, inspect its entry points, audio routing, animation loop and renderer first. Reuse the working pipeline, preserve unrelated screens, and integrate the hologram where the current assistant or visualizer sits. For a new project use TypeScript, Vite, Three.js with WebGL2, GLSL and the Web Audio API. Keep audio processing local. Do not require a paid service, server, login, API key or a discrete GPU.
+
+01   WHAT IT MUST FEEL LIKE
+
+The hologram is one living volume made of suspended light. In silence the nucleus remains faintly visible. Its transparent folds breathe slowly and irregularly. At the first voiced syllable the nucleus lights up, then fine branching threads carry that light to the vibrating pleats. A quiet syllable is delicate, a stressed vowel is broad and luminous. Pauses feel quiet again. A bass hit pushes the uneven membrane outward once, then it relaxes with inertia. Hi-hats catch on a few fast sparks. Neither the camera nor the whole screen flashes. The same surface must survive every state and camera rotation.
+
+Treat 01_Frente.png as the primary silhouette, material and exposure guide. 02 to 08 are different viewpoints of the same object. Use them as visual guidance alongside the camera table. 09_Voz.png and 10_Beat.png show two front-view expressions. If only Mapa_Holograma.png was supplied, read its numbered panels as references, prioritizing 01. If you only have a single clean view, use the written geometry to infer depth. Exclude all labels and layout from the scene. Never display a reference as the final scene, rotate a flat sprite, warp an image, crossfade stills, or place a different mesh at each preset.
+
+02   BUILD THE VOLUME
+
+• Black canvas and background (#000000), no environment, decorative text, base, floor, orange energy, sky, haze, pink, purple, lens streak, HUD or secondary sphere. Keep free black gaps in the transparent layers.
+• Origin near the nucleus. +Y is up, +Z points toward the front camera, +X is screen right in the front view. Build a small icy emitter, 2 or 3 translucent fluttering veils, embedded branching filaments, and a broken outer current of very thin curved particle paths. The densest curl sits above left and behind the nucleus. A lighter strand bundle runs toward lower right and forward. The inner membrane has an uneven triangular double crest, a fine hanging comb, a concave front, a sweeping low lip and a gathered rear seam. Keep it off-symmetry. Avoid a smooth ball, regular latitude lines, a floral rosette, a solid crystal, a particle torus and perfect orbital rings.
+• Use one seeded object-space surface function. A practical start is a subdivided ellipsoid perturbed by 3–5 low-frequency directional harmonics plus smoothly masked local folds. Sample a continuous field on normalized rest directions to avoid pole and UV seams. Sculpt a pair of close peaks high on the back and a pinched scoop along the lower front. Offset the thin veils along the local normal with distinct phases. Give the major crests more travel than the quiet cavities. Keep the same topology throughout.
+• Reuse that deformation function for the attached thread endpoints and surface particles. Give each vertex or particle stable attributes for rest position, phase, fold weight, distance along a branch and normalized path distance from core to rim. Build curving outer streams from seeded 3D splines with continuous wrapped travel, soft end fades and uneven density. Maintain recognizable clusters during rotation and occlusion. Never reseed per frame.
+• Use BufferGeometry, ShaderMaterial, persistent typed buffers and uniforms. Batch thin screen-facing ribbons and instanced points. Layer the light in linear space. Use a soft view-dependent edge, fine interference bands and local extinction to reveal overlaps. Keep rear layers dimmer. Preserve the core as a small highlight with structure. Palette guide in sRGB: #001532, #0054C8, #009BFF, #21E4FF, #A4F7FF and tiny #F0FFFF highlights. Convert color inputs once. Blend emissive filaments additively with depth writes off. Control the veil order and opacity. Limit bloom to highlights, use a reduced-resolution pass, enable tone mapping and finish with one output color conversion. Prefer local glow in the shader on lower-end hardware. Never raise the black level.
+
+03   CAMERA AND THE NO-CROP RULE
+
+Use a stable orthographic camera for the matching views. Orbit one object around its center. Set camera position to distance × [sin(az) cos(el), sin(el), cos(az) cos(el)] using radians. Look at the origin. Use world +Y for up except for top (up = −Z) and bottom (up = +Z). Interpolate rotations with quaternions or an equivalent continuous orbit to avoid pole flips.
+
+Reference                  Azimuth      Elevation
+01  Frente                      0°             0°
+02  Direita                   +90°             0°
+03  Costas                    180°             0°
+04  Esquerda                  −90°             0°
+05  Cima                        0°           +90°
+06  Baixo                       0°           −90°
+07  Frente direita alta       +45°           +28°
+08  Costas esquerda baixa    −135°           −24°
+
+Guarantee the WHOLE hologram in every aspect ratio, including the farthest spark, the outer glow, every fold, and the maximum simultaneous voice + beat displacement. Use a conservative radius Rmax enclosing all rest positions, motion, particle widths, drift and glow. For a 12% safe margin per side let halfShort = Rmax / 0.76. For viewport aspect a = width/height set halfWidth = halfShort × max(1,a), halfHeight = halfShort × max(1,1/a). Set symmetric bounds, update the projection and resize post-processing using the true canvas size. For pixel-sized bloom include its footprint in the margin. Check diagonal views and mid-orbit frames. Keep scale steady throughout playback. Disable unbounded zoom and panning. Make the object fully visible at the strongest beat without auto-zooming on every transient.
+
+04   AUDIO SOURCES AND OWNERSHIP
+
+• Offer Microfone, Música, Voz da IA and Mix. Start or resume one AudioContext on a user gesture. Keep the scene visible in silence. Ask for microphone access only after the user chooses it. Use HTTPS or localhost. Report denial or missing devices in PT-BR and keep file playback available. Stop all owned mic tracks when disabled. Never route the mic into speakers.
+• Tap the actual assistant PCM, decoded voice file or MediaStream before its output gain. Connect the playback path to the destination exactly once. For an existing TTS stream, reuse the app's scheduling clock and listen for real sample availability, completion, cancellation, underruns and interruptions. A text response, loading spinner or HTTP completion is not evidence of audible speech. If the existing TTS exposes just utterance events, label that mode approximate and request PCM or timed amplitude metadata for precise control. Provide a voice-file input for testing without external credentials.
+• For music use a local audio file, an existing player or decoded AudioBuffer. Reuse one MediaElementAudioSourceNode per media element. Disconnect previous nodes, revoke object URLs and remove listeners on replacement. Handle stop, seek, replay, ended, lost devices, track changes and unmount. In Mix keep separate voice and music analysis taps. Route kick extraction to music and voice envelope to speech. When voice is active, soften music-driven brightness about 25% without moving its timing. A single mixed file allows only an estimate of vocal presence. Never promise stem isolation from frequency bands.
+
+05   MEASURE THE SOUND
+
+All numeric settings below are initial tuning values. Expose sensitivity and calibrate against real samples.
+
+• Use fixed audio-time analysis hops near 10 ms, independent of rendering FPS. Capture PCM in a lightweight AudioWorklet, respecting the actual block length, and process heavy FFT, pattern estimation or VAD work in a Worker. Use bounded queues, reuse buffers and drop stale visualization data under load. Keep the audio thread free of blocking calls, network requests, large allocations and rendering. Provide an AnalyserNode fallback with preallocated Float32Arrays for waveform and spectrum.
+• Voice envelope: subtract DC, compute RMS over approximately 20 ms and convert to dBFS with 20 log10(max(rms, 1e−6)). Track a robust low percentile of recent nonspeech levels for the noise floor. Freeze adaptation during speech. Begin around floor + 10 dB to open and floor + 5 dB to close, with a short 70 ms hangover. Normalize above the floor against a slowly updated loud percentile with at least 18 dB of useful range. Clamp to [0,1]. Preserve differences between whispers and loud vowels. For live speech optionally use a local speech detector such as Silero VAD with its required mono input rate, in a Worker, to reject fans and taps. Retain the fast energy path. A dedicated clean voice stream can use its own envelope and transport gate directly.
+• Music spectrum: Hann-windowed FFT, 2048 samples near 48 kHz, 4096 for extra bass resolution when latency allows. Use sampleRate / fftSize for bin spacing. Skip DC. Clamp bands below Nyquist. When using AnalyserNode, its float spectrum is in dB. Map finite values to power with 10^(dB/10), replace −Infinity with zero and average in linear power before compressing. Use low smoothing for onset analysis. Normalize each band independently with rolling percentiles, a silence floor and an epsilon. Guard empty bands and quiet intros.
+• Start with 30–85 Hz for sub weight, 85–180 Hz for bass body, 180–500 Hz for low folds, 500–2000 Hz for membrane detail, 2–5 kHz for thread accents and 5–14 kHz for fine spark activity. These are overlapping musical cues in practice, not instrument labels. Keep sustained bass as a gentle pressure. It must not retrigger impacts each frame.
+• Detect transients as positive spectral change. On each fixed hop compute F[t] = mean(max(0, log(1 + k·M[t]) − log(1 + k·M[t−1]))) across bins, using linear magnitudes M and fixed compression k. Measure a separate low-band flux. Pick local peaks above a rolling median + 2.5 × median absolute deviation with a minimum absolute energy floor. Tune the history around 1.5 s. Use a roughly 105 ms refractory period for low impacts. A high-only onset gets a brief sparkle, never a full bass push. Preserve real syncopated hits.
+• A transient is a sound attack. A beat is an inferred musical pulse. For files, precompute onset times and a beat map in a Worker or a local offline tool. One option is librosa.onset.onset_strength followed by librosa.beat.beat_track with units='time', using the true sample rate and identical hop length. Store source-time seconds and strengths. For live music, use recent onset-envelope autocorrelation, continuity and phase correction over several seconds. Consider half/double-tempo alternatives. Lock only when periodicity is credible. Favor an observed kick over a predicted grid position. Merge matches within roughly 60 ms, issue one event, and drop predictions when evidence fades. A grid-only accent can lightly brighten existing folds while music is audible. Never produce a full impact on silence, sustained tones, speech or an arbitrary timer.
+
+06   TIMING AND DEFORMATION
+
+Use one clock domain per transport. For playback, map analysis timestamps into source seconds including start offset, playback rate, pause and seek. Where available, read AudioContext.getOutputTimestamp() and relate contextTime to performanceTime near presentation. Guard unavailable or zero timestamps and fall back to the context clock with measured compensation. Do not subtract an output delay twice. For the mic use capture timestamps and minimal causal buffering. Timestamp the center of analysis windows correctly. Offer an A/V calibration control from −200 to +200 ms. Define positive as delaying the visual. Reset history on a discontinuity. Never advance beat phase by counting rendered frames.
+
+Use the following runnable JavaScript as the motion mapping kernel or port it to typed equivalents. It consumes normalized features already computed from real audio. Pass a numeric object f = {voice, gate, bass, mid, air}, each in [0,1]. Voice is normalized speech RMS and gate is numeric speech activity. Bass blends the two lowest music bands, mid blends the next two, air emphasizes 5–14 kHz. For a short mid/high attack with little low-frequency energy, drive a separate, rapidly decaying lateral comb displacement of up to 0.6% of the object radius. Use this for snare-like sounds. Feed only accepted low impacts to the hit input. Create one instance per transport. Call it for each feature hop or interpolated render sample with monotonic seconds. Recreate it on seek or source change. The hit argument is null or the latest accepted {time, strength} on the same clock, never an upcoming hit. In silence, send zero features and clear events. After stop, let the visual clock advance during the release before returning to idle. The returned object is reused.
+
+export function createMotion() {
+  const unit = x => Number.isFinite(x) ? Math.min(1, Math.max(0, x)) : 0
+  const follow = (x, target, dt, up, down) =>
+    x + (target - x) * (1 - Math.exp(-dt / (target > x ? up : down)))
+  let last = null, voice = 0, bass = 0, mid = 0, air = 0
+  const out = {}
+
+  // All times in seconds on the same transport. Feed the most recent accepted hit.
+  return function sample(time, f, hit, reduced = false) {
+    const dt = last === null ? 0 : Math.max(0, time - last)
+    last = time
+    voice = follow(voice, unit(f.voice) * unit(f.gate), dt, 0.022, 0.175)
+    bass  = follow(bass, unit(f.bass), dt, 0.035, 0.215)
+    mid   = follow(mid, unit(f.mid), dt, 0.040, 0.150)
+    air   = follow(air, unit(f.air), dt, 0.012, 0.085)
+    const age = hit ? time - hit.time : Infinity
+    const live = age >= 0 && age < 0.5
+    const strength = live ? unit(hit.strength) : 0
+    const phase = live ? age / 0.065 : 0
+    const kick = strength * phase * Math.exp(1 - phase)
+    const motion = reduced ? 0.3 : 1
+    out.core = 0.24 + 0.04 * Math.sin(time * 1.1)
+             + motion * (1.20 * voice + 0.22 * kick)
+    out.swell = motion * (0.006 * Math.sin(time * 1.1)
+              + 0.015 * bass + 0.060 * kick)
+    out.pleat = motion * (0.026 * voice + 0.011 * mid)
+    out.spark = motion * (0.55 * air + 0.18 * kick)
+    out.wave = live ? age / 0.110 : 2
+    out.waveGain = motion * strength * Math.max(0, 1 - out.wave / 1.4)
+    return out
+  }
+}
+
+Connect core to localized emissive intensity. Use swell for radial pressure. Multiply pleat by a bounded traveling wave weighted by the original fold mask. Use spark for brightness and speed along existing particle paths. Use wave as the moving front coordinate in normalized geodesic distance d along each existing branch. In GLSL one example is
+
+  float q = (d - uWave) / 0.105;
+  float front = uWaveGain * exp(-0.5 * q * q);
+  float offset = uSwell + foldMask * uPleat * sin(foldPhase - 5.0 * uTime);
+  vec3 p = restPosition * (1.0 + offset);
+  p += restNormal * (0.012 * front * foldMask);
+  vec3 radiance = baseLight + crestTint * (front * 0.85 + uSpark * sparkMask);
+
+Combine these with the layered surface deformation and core lighting. Use object-space attributes and the same displacement on connected geometry. Preserve dark pockets. Ensure Rmax contains this full movement. Avoid a full-frame exposure pulse. A low hit starts immediately at the nucleus, reaches its maximum motion around 65 ms, and travels to the rim in about 110 ms. A vocal phrase lights the core faster than the folds. High-frequency energy changes only the fine detail.
+
+07   PERFORMANCE, CONTROLS AND PROOF
+
+Keep the initial frame focused on the hologram. Provide small, hideable controls in PT-BR for source, file selection, start/stop, sensitivity, sync offset, camera presets, auto-orbit, reduced motion and clean fullscreen. Support mouse and touch. Keep the core unobstructed. Pause rendering while hidden and resynchronize when visible. Restart cleanly after a WebGL context loss. Release tracks, nodes, GPU resources, workers and listeners when removed.
+
+Target 60 fps on capable hardware and a stable 30 fps on integrated Intel graphics or phones. Start around 12k–24k particles, 2 veils, capped device pixel ratio and modest bloom. Measure frame time over several seconds. Reduce bloom, internal resolution and particle count gradually if needed, with hysteresis before restoring quality. Keep the same seed and optical identity. Honor prefers-reduced-motion. Render high-resolution stills separately from the interactive loop. Use actual runtime limits and tiled capture with overlap for glow if needed. Never describe a standard sRGB canvas export as HDR10.
+
+Deliver the working implementation, a concise file map and reproducible verification. Test at 30, 60 and 120 render fps with fixed audio events. Test 5 seconds of silence, short speech with pauses, a held bass note, a 120 BPM click or kick track, offbeat hi-hats, mixed speech and music, tempo changes, replay, seek, TTS interruption and denied microphone permission. Use the start of the visual response, not its delayed physical maximum, when measuring A/V offset. Report measured offsets and dropped or duplicate triggers. On a preanalyzed file aim for onset within one rendered frame after calibration. Report live latency separately.
+
+Capture all eight views at idle and maximum combined movement at 1:1, 16:9 and 9:16. Inspect the outer 12% of each edge for visible energy, including particles and bloom. Test intermediate angles, resizing and mobile orientation. If anything is clipped, expand the stable framing and retest. Verify that every view shows a real change in depth and overlap, that the core follows voice, and that silence produces no phantom beat. Describe any untested hardware or unmet checks honestly.

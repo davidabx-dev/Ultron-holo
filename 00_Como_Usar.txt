@@ -1,0 +1,56 @@
+HOLOGRAMA AZUL
+Guia de envio para outra IA
+
+PARA PROGRAMAR O HOLOGRAMA
+
+1. Abra 01_Prompt_3D_Audio.txt e copie o texto em inglês para a IA de programação. Se ela tiver acesso ao seu projeto, abra a pasta do projeto antes de enviar.
+2. Anexe os 10 arquivos da pasta PNG. Se o limite for de três imagens, priorize 01_Frente, 09_Voz e 10_Beat. Com um único anexo, use Mapa_Holograma.png e diga para usar o painel como guia dos ângulos e das reações.
+3. Para testar a resposta da voz da IA, use uma gravação de fala ou o áudio que o seu sistema de voz já reproduz. Para testar as batidas, use uma música com pausas e mudanças de intensidade. O prompt pede análise separada do microfone, da voz gerada e da música.
+4. Confira se o brilho acompanha as sílabas, se um grave contínuo mantém a pressão sem disparar batidas repetidas e se as pontas das dobras ficam dentro da tela durante a rotação. O agente deve entregar o código executável e informar quais testes realizou.
+
+O arquivo 01 inclui uma função JavaScript que transforma medidas do áudio em intensidade, deformação e um pulso que avança pelas dobras. Ela foi testada com entradas simuladas em 30, 60 e 120 quadros por segundo. A outra IA ainda precisa conectar a captura de áudio, o detector de ritmo e a cena 3D. Para obter a luz exata da voz sintetizada, a implementação precisa ter acesso ao áudio reproduzido ou a uma curva de intensidade com marcação de tempo.
+
+PARA GERAR UM VÍDEO
+
+Abra 02_Prompts_Video.txt e escolha somente um bloco. Use A para voz e música juntas, B para fala, C para música, D para a demonstração silenciosa e E para o giro completo. Anexe a imagem frontal limpa como primeiro quadro. Se o gerador aceitar o áudio como guia, envie também a gravação. Para conferir a sincronia, compare o início de cada som com o início do brilho. A onda nas dobras leva alguns instantes para alcançar a borda.
+
+PARA CRIAR MAIS IMAGENS
+
+Abra 03_Prompts_Imagens.txt, anexe o PNG frontal e copie o trecho correspondente à vista ou ao estado desejado. Os novos ângulos são interpretações visuais da imagem original. Os valores de azimute e elevação orientam a câmera no projeto 3D. As vistas 01 a 08 representam a mesma forma em ângulos diferentes. A vista 01 também representa o repouso. As imagens 09 e 10 mostram a mesma frente em dois momentos de energia.
+
+ARQUIVOS DE IMAGEM
+
+PNG  ·  1.440 × 1.440 px, com margem preta para proteger os filamentos durante o movimento. Use estes arquivos como referência para a IA.
+HDR_8K  ·  Versões ampliadas em AVIF de 7.680 × 7.680 px, com PQ, BT.2020 e 10 bits, disponíveis no pacote completo. A aparência depende do suporte a HDR do aplicativo e da tela.
+Mapa_Holograma.png  ·  Painel com os ângulos da câmera e as reações à voz e à batida.
+
+PROMPT CURTO PARA UM CAMPO DE TEXTO PEQUENO
+
+Build one interactive 3D blue hologram from the attached references. Match the dark hollow center, tiny luminous nucleus, double crest, hanging comb, folded cyan membranes and asymmetric outer particle current. Keep all light at least 12% away from every edge, even on a loud beat. Pure black background. Use a single seeded procedural mesh with attached filaments, GPU shaders and a real orbit camera. In Web Audio, measure actual mic or TTS waveform energy for syllable-driven core light. Use a speech gate, fast attack and soft release. Analyze music separately with a short-time spectrum, adaptive low-band onset detection and beat tracking. Every kick launches one wave along the folds. A sustained bass note holds pressure. Highs excite sparks. No artificial beat in silence. Use the playback clock, support mobile and integrated graphics, show controls in PT-BR, deliver runnable source and test all eight views.
+
+REFERÊNCIAS TÉCNICAS
+
+Os valores de margem, duração, brilho, sensibilidade e amplitude são escolhas para este holograma. Use os testes do projeto para ajustá-los.
+
+• A documentação do Web Audio mostra como obter amostras da forma de onda e do espectro. Esses dados permitem controlar o brilho da fala e a energia de cada faixa sonora.
+https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API/Visualizations_with_Web_Audio_API
+https://developer.mozilla.org/en-US/docs/Web/API/AnalyserNode/getFloatFrequencyData
+
+• O AudioWorklet recebe blocos de áudio. O relógio de saída ajuda a alinhar o que aparece na tela com a reprodução. O microfone depende de autorização e de um contexto seguro.
+https://developer.mozilla.org/en-US/docs/Web/API/AudioWorkletProcessor/process
+https://developer.mozilla.org/en-US/docs/Web/API/AudioContext/getOutputTimestamp
+https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia
+
+• A análise de início de sons estima quando um som ganha energia. O rastreamento da pulsação usa esses eventos para estimar o andamento e os instantes das batidas.
+https://librosa.org/doc/0.11.0/generated/librosa.onset.onset_strength.html
+https://librosa.org/doc/0.11.0/generated/librosa.beat.beat_track.html
+
+• O Silero VAD é uma opção para reconhecer a presença de fala no microfone. A intensidade de cada sílaba ainda vem da forma de onda.
+https://github.com/snakers4/silero-vad
+
+• Os recursos do Three.js abaixo permitem manter a geometria, deslocar as dobras na GPU, enquadrar o volume e combinar brilho e cor na saída.
+https://threejs.org/docs/pages/BufferGeometry.html
+https://threejs.org/docs/pages/ShaderMaterial.html
+https://threejs.org/docs/pages/OrthographicCamera.html
+https://threejs.org/docs/pages/UnrealBloomPass.html
+https://threejs.org/docs/pages/OutputPass.html

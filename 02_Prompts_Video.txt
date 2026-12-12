@@ -1,0 +1,37 @@
+HOLOGRAMA AZUL  /  VÍDEO A PARTIR DE IMAGEM
+
+Escolha um bloco em inglês e envie com a imagem indicada. Para sincronizar com uma faixa específica, inclua o áudio e use uma IA que aceite áudio como guia de movimento. Se ela aceitar apenas texto e imagem, o bloco D serve como demonstração. Para reagir ao microfone ou à voz da IA em tempo real, use o arquivo 01_Prompt_3D_Audio.txt.
+
+A   VOZ E MÚSICA NA MESMA CENA
+Envie 01_Frente.png e o áudio. Se a ferramenta aceitar referências adicionais, inclua 09_Voz.png e 10_Beat.png como exemplos de intensidade.
+
+Animate ONE continuous shot of the supplied floating blue hologram, following the actual supplied audio, for the exact duration of that audio. Start from the front reference. Keep the nucleus anchored, the framing fixed and the full three-dimensional volume visible. On a completely opaque black background, preserve the asymmetric double crest, the fine suspended comb, the scooped lower lip, the transparent cavities, branching cyan threads, and the broken stream of blue particles. Keep the entire effect, including glow and fine sparks, inside the central 76% of the frame's shorter dimension. Maintain at least 12% empty black space at all edges throughout. Preserve these margins when changing aspect ratio.
+
+At the first audible syllable, a small blue-white light awakens in the core. Its intensity rises and falls with real vocal energy, opening along several branching filaments toward the folded membrane. Stressed vowels sustain a luminous inner arch. Quiet consonants create tiny local ripples. Release naturally during actual pauses. Keep the outer current calm during speech. On each real kick, send one elastic impulse from the core along the existing irregular folds. The lip and crest expand by about six percent, peak just after the impact, and settle with soft inertia. The light traces the actual crumpled surface. A held bass note creates steady pressure. Snare accents give a short sideways shiver to the comb, hi-hats catch on a few traveling sparks. When voice and music overlap, the voice still owns the nucleus while rhythm drives the outside. Use image 09 for the voice response and image 10 for the bass response if provided. Respect silent gaps, syncopation and tempo changes. Preserve the soundtrack exactly.
+
+The image stays coherent frame to frame. No jump cuts, camera shake, zoom, flicker, full-frame flashes, bright background, orange light, new rings, alternate spheres, symmetry correction, labels or interface. Preserve fine luminous detail without excessive bloom. Render one stable shot at the highest supported resolution and a consistent frame rate.
+
+B   SÓ VOZ
+Envie 01_Frente.png, com 09_Voz.png como referência de ênfase se houver esse recurso, e uma gravação de fala.
+
+Use the original front-view hologram as the first frame. One continuous shot, pitch-black background, fixed camera, full object centered with 12% clear padding on every side. Preserve the exact blue shape and all outer particle arcs. Let the actual recorded voice act like light carried through delicate fibers. Before speech the core glows dimly. Follow the first audible sound with an immediate, localized cyan rise, then trace the existing inner branches away from the nucleus. Vowels gently lift the hanging comb and fold ridges, consonants create small local tremors. Different syllables have individual levels. Whispered words stay soft. Release gradually during pauses and return to rest after the last syllable. Keep particles flowing slowly along their paths without pulsing the entire object like a loudspeaker. The membrane retains its topology and the nucleus stays at one fixed point. No speech bubble, face, mouth, equalizer, text, camera movement, rhythmic loop, other colors or invented audio.
+
+C   SÓ MÚSICA E BATIDA
+Envie 01_Frente.png, 10_Beat.png como referência de expansão se possível, e a música.
+
+One locked shot of the reference hologram performing to the supplied music. Preserve the original black background, asymmetry, bright small nucleus, gauze-like membrane, upper-left current and lower-right plume. Keep all folds, sparks and bloom at least 12% away from every frame edge. Each audible low-frequency attack starts one outward motion at that exact instant, with a small physical delay to the crest of the wave. At about 65 ms the existing membrane reaches its widest point. By about 110 ms the cyan front has traced the outer folds. Let it settle before the next strong hit. Keep sustained bass full and steady. Short snare transients flick the fine pleats sideways. High hats and cymbals brighten only the fast filaments. Quiet breakdowns return naturally to a dim suspended state. Respect skips, tempo changes and offbeat accents. Use the original soundtrack unchanged. Avoid global resizing, rigid spheres, perfect expanding circles, camera thrusts, white flashes, equalizer bars, text and warm colors.
+
+D   DEMONSTRAÇÃO SEM ÁUDIO  /  10 SEGUNDOS
+Envie 01_Frente.png. Os tempos abaixo simulam o movimento e podem ser usados como roteiro.
+
+Create a silent 10-second proof of motion. One centered front shot of the complete blue hologram over pure black. Reserve at least 12% clear margin around all light, sparks and folds. Lock the camera. Preserve every major crease, dark cavity and particle path throughout.
+0.00–1.50 s — Idle. Low core light, faint breathing of the membrane, quiet particle drift.
+1.50–4.25 s — Simulate speech. Vary the core illumination across short syllables and one sustained vowel. Make the inner threads respond first. The upper comb follows slightly later. Let a short quiet pause separate two phrases.
+4.25–5.00 s — The core settles, the folds relax. Hold the empty black surround.
+5.00–8.75 s — Simulate eight distinct bass hits at 5.00, 5.50, 6.00, 6.50, 7.00, 7.50, 8.00 and 8.50 seconds. Each hit launches a single pressure wave along the crumpled membrane. Lighter offbeat details move through the particles between hits. Keep black space between the layers.
+8.75–10.00 s — Dissipate the remaining energy into the same low idle state. Match the first frame's pose, exposure and drift direction for a smooth loop. No sound, words, graphics, strobing, cuts, zoom, color changes or cropped light.
+
+E   VOLTA COMPLETA EM 3D  /  16 SEGUNDOS
+Envie 01, 02, 03 e 04 como guias de câmera, se a ferramenta aceitar várias referências. Para preservar a geometria com precisão, faça a rotação no modelo 3D gerado pelo prompt 01.
+
+Show the same blue hologram in one uninterrupted 16-second turntable shot. The stationary object is centered in a pure black void. Orbit the camera at constant distance around its vertical axis through the front at 0 seconds, right profile at 4, back at 8, left profile at 12 and matching front at 16. Preserve a stable core, transparent overlapping veils, rear gathered seam, upper comb, lower lip and flowing particle paths. Let real three-dimensional parallax reveal the hidden structure. Keep the whole secondary particle stream within the frame at every angle. Keep a minimum 12% clear border on each side. Hold a calm neutral state and match the start and end for looping. Do not rotate flat artwork, dissolve between stills or make a second object. No orbit-line graphic, text, floor, extra effects or soundtrack.
