@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 40" fill="none" stroke-linecap="round">
+ <defs>
+  <linearGradient id="wave" x2="1" y2=".3"><stop stop-color="#0095ff"/><stop offset=".54" stop-color="#1af6fd"/><stop offset="1" stop-color="#62edff"/></linearGradient>
+ </defs>
+ <g stroke="url(#wave)" stroke-width="1.6">
+  <path d="M2 21C12 22 12 4 19 4S27 36 34 36 39 20 46 19"/>
+  <path d="M2 21C11 23 13 8 19 8S27 32 33 32 40 18 46 19"/>
+  <path d="M2 21C11 24 14 12 19 12S27 28 33 28 40 17 46 19"/>
+  <path d="M2 21C10 25 13 16 19 16S27 24 33 24 39 17 46 19"/>
+  <path d="M2 21C9 25 13 25 18 19S26 8 31 9 38 20 46 19"/>
+  <path d="M2 21C9 28 14 29 19 22S26 12 31 13 37 22 46 19"/>
+  <path d="M2 21C10 32 15 33 20 25S27 16 31 17 36 23 46 19"/>
+ </g>
+</svg>

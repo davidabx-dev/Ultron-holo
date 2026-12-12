@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#000000" />
+    <link rel="icon" href="/symbol.svg" type="image/svg+xml" />
+    <title>Ultron Holo</title>
+  </head>
+  <body style="margin: 0; background: #000">
+    <canvas
+      id="hologram"
+      aria-label="Holograma azul em 3D. Arraste para girar. Pressione H para mostrar ou ocultar os controles."
+    ></canvas>
+    <header>
+      <h1><img width="43" src="/symbol.svg" alt="" />ULTRON <span>HOLO</span></h1>
+      <div class="actions">
+        <button
+          id="capture"
+          aria-label="Salvar imagem"
+          title="Salvar imagem em PNG"
+          data-icon="camera"
+        ></button>
+        <button
+          id="hide"
+          aria-label="Ocultar controles"
+          title="Ocultar controles (H)"
+          data-icon="eye"
+        ></button>
+        <button id="full" aria-label="Tela cheia" title="Tela cheia (F)" data-icon="full"></button>
+      </div>
+    </header>
+    <main>
+      <section class="panel" id="sources" aria-label="Fonte de áudio" hidden>
+        <h2>Fonte de áudio</h2>
+        <div class="choices">
+          <button data-mode="demo" data-icon="wave">Demonstração</button>
+          <button data-mode="mic" data-icon="mic">Microfone</button>
+          <button data-mode="music" data-icon="music">Música</button>
+          <button data-mode="voice" data-icon="voice">Voz da IA</button>
+          <button data-mode="mix" data-icon="mix">Mix</button>
+        </div>
+        <div class="files">
+          <p id="explain"></p>
+          <button data-file="music" data-icon="upload"><span>Abrir música</span></button>
+          <button data-file="voice" data-icon="upload"><span>Abrir arquivo de voz</span></button>
+        </div>
+      </section>
+      <section class="panel" id="cameras" aria-label="Ângulo da câmera" hidden>
+        <h2>Ângulo da câmera</h2>
+        <div class="choices"></div>
+      </section>
+      <section class="panel" id="settings" aria-label="Ajustes" hidden>
+        <h2>Ajustes</h2>
+        <label for="gain">Sensibilidade <output id="level"></output></label>
+        <input id="gain" type="range" min="0" max="200" step="5" value="100" />
+        <label for="sync">Sincronia <output id="delay"></output></label>
+        <input id="sync" type="range" min="-200" max="200" step="5" value="0" />
+        <p>Valores positivos atrasam a imagem.</p>
+        <label class="reduce">Reduzir movimento<input type="checkbox" role="switch" id="reduced" /></label>
+        <button id="reset">Restaurar padrões</button>
+      </section>
+      <div id="timeline" hidden>
+        <time id="clock"></time>
+        <input type="range" aria-label="Posição do áudio" min="0" step="0.01" id="seek" value="0" />
+        <time id="duration"></time>
+        <button id="stop" title="Parar" aria-label="Parar" data-icon="stop"></button>
+      </div>
+      <nav aria-label="Controles do holograma">
+        <button id="play" aria-label="Reproduzir" data-icon="play" title="Reproduzir (Espaço)"></button>
+        <button id="source" aria-controls="sources" aria-expanded="false" title="Fonte de áudio">
+          <i data-icon="wave"></i><span>Demonstração</span><i data-icon="down"></i>
+        </button>
+        <b></b>
+        <button id="view" aria-controls="cameras" aria-expanded="false" title="Ângulo da câmera">
+          <i data-icon="box"></i><span>Frente</span><i data-icon="down"></i>
+        </button>
+        <b></b>
+        <button
+          id="orbit"
+          title="Órbita automática"
+          aria-label="Órbita automática"
+          aria-pressed="false"
+          data-icon="orbit"
+        ></button>
+        <button
+          id="adjust"
+          title="Ajustes"
+          aria-label="Ajustes"
+          aria-controls="settings"
+          aria-expanded="false"
+          data-icon="adjust"
+        ></button>
+      </nav>
+    </main>
+    <input type="file" id="upload" accept="audio/*,.wav,.mp3,.m4a,.ogg,.flac,.opus,.aac" hidden />
+    <div id="notice" role="status" hidden></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
