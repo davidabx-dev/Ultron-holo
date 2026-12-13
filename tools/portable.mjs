@@ -28,7 +28,10 @@ js =
   '];window.addEventListener("pagehide",event=>{if(!event.persisted)__modules.forEach(url=>URL.revokeObjectURL(url))});\n' +
   js
 js = js.replace('/pulso.mp3', () => data('/pulso.mp3', 'audio/mpeg'))
+// As falas da Lúcia também entram no arquivo, para funcionar sem rede.
+js = js.replace(/\/lucia\/[\w-]+\.mp3/g, (url) => data(url, 'audio/mpeg'))
 assert(!js.includes('"/assets/') && !js.includes('"/pulso.mp3"'), 'Faltam módulos no HTML')
+assert(!/\/lucia\/[\w-]+\.mp3/.test(js), 'Faltam falas da Lúcia no HTML')
 const css = text(styles[1]).replace(
   /url\((\/assets\/[^)]+\.woff2)\)/g,
   (_, url) => 'url(' + data(url, 'font/woff2') + ')',

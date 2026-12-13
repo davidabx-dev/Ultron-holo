@@ -94,7 +94,8 @@ try {
     const motion = {
       repouso: idle,
       maximo: peak,
-      voz: { ...idle, core: 1.44, pleat: 0.026, voice: 1 },
+      // A voz quase não dobra a membrana (0,004); ela acende o núcleo e os fios.
+      voz: { ...idle, core: 1.44, pleat: 0.004, voice: 1 },
       batida: { ...peak, core: 0.46, voice: 0, pleat: 0.011, wave: 0.59, waveGain: 0.58 },
     }
     const sheet = document.createElement('canvas')

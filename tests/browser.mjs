@@ -50,7 +50,22 @@ try {
   const snap = (name) => page.screenshot({ path: out + '/' + name + '.png' })
   await page.goto(url)
   await wait('#play .i-play')
+  // A Lúcia abre por padrão: cinco falas gravadas, com legenda palavra por palavra.
+  await page.waitForFunction(() => document.querySelector('#duration').textContent === '0:24')
+  assert.equal(await get('#source span').textContent(), 'Lúcia')
+  await click('#play')
+  await wait('#play .i-pause')
+  await page.waitForFunction(() => /^Oi,/.test(document.querySelector('#caption').textContent), null, {
+    timeout: 15000,
+  })
+  assert(await get('#caption').evaluate((el) => el.classList.contains('on')))
+  await click('#play')
+  await wait('#play .i-play')
+  console.log('Lúcia: falas, reprodução e legenda OK')
+  await click('#source')
+  await click('[data-mode="demo"]')
   await page.waitForFunction(() => document.querySelector('#duration').textContent === '0:36')
+  await page.waitForFunction(() => document.querySelector('#caption').textContent === '')
   await page.evaluate(() => (window.pauseDraws = true))
   await snap('frente')
   const img = PNG.sync.read(await page.screenshot())
@@ -61,6 +76,8 @@ try {
   )
   await click('#play')
   await wait('#play .i-pause')
+  // O áudio já está ligado desde a Lúcia: sem esta espera, a pausa cai no instante zero e a barra de tempo some.
+  await page.waitForTimeout(500)
   await click('#play')
   await wait('#play .i-play')
   await get('#seek').fill('15')
@@ -82,11 +99,14 @@ try {
   await click('#adjust')
   await get('#sync').fill('100')
   await get('#gain').fill('150')
+  await get('#life').fill('200')
   await click('#reduced')
   assert.equal(await get('#level').textContent(), '150%')
   assert.equal(await get('#delay').textContent(), '+100 ms')
+  assert.equal(await get('#liveliness').textContent(), '200%')
   await click('#reset')
   assert.equal(await get('#level').textContent(), '100%')
+  assert.equal(await get('#liveliness').textContent(), '100%')
   await page.keyboard.press('Escape')
   await click('#hide')
   await page.locator('nav').waitFor({ state: 'hidden' })
@@ -119,6 +139,26 @@ try {
   await wait('#play .i-pause')
   await click('#stop')
   console.log('Recusa de microfone, recuperação e Mix OK')
+  // O arquivo de voz da pessoa volta depois da Lúcia, mesmo passando por outra fonte no meio.
+  const settled = (label, duration) =>
+    page.waitForFunction(
+      ([label, duration]) =>
+        document.querySelector('#source span').textContent === label &&
+        !document.querySelector('#play .i-wait') &&
+        document.querySelector('#duration').textContent === duration,
+      [label, duration],
+    )
+  for (const [choice, label, duration] of [
+    ['lucia', 'Lúcia', '0:24'],
+    ['demo', 'Demonstração', '0:36'],
+    ['voice', 'Voz da IA', '0:36'],
+  ]) {
+    await click('#source')
+    await click('[data-mode="' + choice + '"]')
+    await settled(label, duration)
+  }
+  await page.keyboard.press('Escape')
+  console.log('Arquivo de voz da pessoa volta depois da Lúcia OK')
   if (!local) {
     const [download] = await Promise.all([page.waitForEvent('download'), click('#capture')])
     await download.saveAs(out + '/captura.png')

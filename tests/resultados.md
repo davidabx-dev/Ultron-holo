@@ -29,3 +29,36 @@ O vídeo demonstrativo de dez segundos tem 300 quadros em H.264, 1080 × 1080, 3
 O Chromium sem janela usou SwiftShader em CPU com dois núcleos disponíveis, em 1280 × 720. Nos primeiros 12 segundos mediu 7,57 quadros por segundo. Nos cinco segundos seguintes, após a redução de detalhes, a média ficou em 9,80. A cena voltou a aparecer depois de uma interrupção simulada do contexto WebGL, sem erro gráfico.
 
 A máquina de teste ficou abaixo das metas de 30 e 60 quadros por segundo. O vídeo pré-renderizado permite conferir o movimento a 30 quadros por segundo. Não houve teste em celular físico, GPU integrada ou dedicada, nem com um microfone físico.
+
+## Lúcia, brilho da voz e repouso
+
+Medido no ramo `claude/lucia-brilho-voz`, com Node.js 22.23.5 e Chromium 1243 no Linux, com SwiftShader.
+
+- **Análise e movimento.** Passaram 15 dos 16 testes. Falhou "Três vozes de síntese com pausas, sem disparos de bumbo": a voz `kal` do flite gerou um bumbo falso em 2,32 s, com força 0,32. Nesta máquina, a versão anterior falha do mesmo jeito.
+- **Interface.**
+  - A Lúcia carrega, toca e mostra a legenda.
+  - **Movimento em repouso** vai a 200% e volta a 100% com **Restaurar padrões**.
+  - O arquivo de voz da pessoa volta depois da Lúcia, mesmo passando pela Demonstração.
+  - O roteiro anterior também passou.
+  - A versão portátil passou sem rede, com as cinco falas embutidas.
+- **Transporte de áudio.** 42 de 42 bumbos, com erro máximo de 1,70 ms.
+- **Vistas.** Menores margens:
+
+  | Resolução | Menor margem |
+  | --- | ---: |
+  | 900 × 900 | 14,33% |
+  | 1280 × 720 | 15,14% |
+  | 720 × 1280 | 14,17% |
+  | 390 × 844 | 13,33% |
+  | 844 × 390 | 13,59% |
+
+- **Margens no tempo** (`test:margins`).
+  - Em 390 × 844, a menor margem foi 13,33%, com movimento em 100% e em 200%.
+  - Em 720 × 720 com 200%, foi 14,03%.
+  - No mesmo método, a versão anterior chegou a 12,82% em 390 × 844.
+  - Uma primeira versão do balanço, em volta do eixo vertical, chegou a 11,54% e foi trocada pelo balanço no plano da tela.
+- **Movimento**, medido em quadros de 720 × 720 borrados, nos últimos 6 s de repouso do vídeo:
+  - a silhueta muda 13,2% a cada segundo (antes, 9,8%);
+  - a diferença média entre quadros separados por 1/3 s subiu de 1,47 para 2,18 níveis de cinza.
+- **Voz.** Com um controle sem os pulsos, a luz da fala percorreu, em cerca de 0,5 s, a faixa de 40 a 140 pixels a partir do núcleo. O brilho médio da imagem subiu de 2 a 5 níveis.
+- **Desempenho no SwiftShader.** As duas versões mediram 8,6 quadros por segundo nos primeiros 12 s. Não houve medição em GPU real.

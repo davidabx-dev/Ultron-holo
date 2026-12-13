@@ -60,7 +60,8 @@ export function createMotion() {
     const brightness = 1 - 0.25 * unit(f.gate)
     m.core = 0.24 + 0.04 * Math.sin(time * 1.1) + amount * (1.2 * m.voice + 0.22 * kick * brightness)
     m.swell = amount * (0.006 * Math.sin(time * 1.1) + 0.015 * m.bass + 0.06 * kick)
-    m.pleat = amount * (0.026 * m.voice + 0.011 * m.mid)
+    // A voz quase não dobra a membrana: ela acende o núcleo e a luz corre pelos fios (veja hologram.ts).
+    m.pleat = amount * (0.004 * m.voice + 0.011 * m.mid)
     m.spark = amount * (0.55 * m.air + 0.18 * kick) * brightness
     m.wave = live ? age / 0.11 : 2
     m.waveGain = amount * strength * Math.max(0, 1 - m.wave / 1.4) * brightness

@@ -11,6 +11,7 @@ import {
   PlaneGeometry,
   Points,
   Quaternion,
+  RedFormat,
   RepeatWrapping,
   Scene,
   ShaderMaterial,
@@ -58,6 +59,17 @@ function noise() {
   return tex
 }
 
+// 0,7 s de pulsos da voz, do mais novo (índice 0) ao mais antigo. Os shaders leem pela distância
+// ao núcleo, e assim a luz de cada sílaba corre do núcleo até as dobras.
+const ECHO = 64,
+  ECHO_STEP = 0.7 / ECHO
+function echoTexture(data: Uint8Array) {
+  const tex = new DataTexture(data, ECHO, 1, RedFormat, UnsignedByteType)
+  tex.magFilter = tex.minFilter = LinearFilter
+  tex.needsUpdate = true
+  return tex
+}
+
 // Work in the middle square of the framebuffer. This implements the
 // orthographic short-side fit without shading black bars at wide ratios.
 const half = 1.105 / 0.76
@@ -74,6 +86,10 @@ export class Hologram {
   private camera = new OrthographicCamera(-half, half, half, -half, 0.1, 9)
   private postCam = new Camera()
   private shade = noise()
+  private echo = new Uint8Array(ECHO)
+  private echoTex = echoTexture(this.echo)
+  private echoTime = 0
+  private voiceSlow = 0
   private paths = filaments()
   private detail = [membrane(1, 240, 100), membrane(0), this.paths.ribbons]
   private coarse = [membrane(1, 120, 50), membrane(0, 160, 72), this.paths.lightRibbons]
@@ -88,7 +104,12 @@ export class Hologram {
     uWaveGain: { value: 0 },
     uComb: { value: 0 },
     uVoice: { value: 0 },
-    uRimVoice: { value: 0 },
+    uLife: { value: 1 },
+    uBreath: { value: 0 },
+    uBeat: { value: 0 },
+    uHeart: { value: 0 },
+    uFlare: { value: 0 },
+    uEcho: { value: this.echoTex },
     uDrift: { value: 0 },
     uScale: { value: 1 },
     uNoise: { value: this.shade },
@@ -116,6 +137,9 @@ export class Hologram {
   private delta = new Quaternion()
   private goal: Quaternion | null = null
   orbit = false
+  // Quanto a forma se mexe em repouso (painel Ajustes): 0 é o movimento da versão anterior,
+  // 1 o padrão e 2 o dobro. A voz e o limite de raio não dependem disso.
+  life = 1
   constructor(public canvas: HTMLCanvasElement) {
     const renderer = (this.gl = new WebGLRenderer({
       canvas,
@@ -281,21 +305,56 @@ export class Hologram {
       )
     }
     const u = this.uni
-    this.seconds += dt * (reduced ? 0.18 : 1)
-    this.drift += dt * ((reduced ? 0.16 : 1) + 1.72 * motion.spark)
+    const lively = Math.min(2, Math.max(0, this.life || 0))
+    const life = (reduced ? 0.25 : 1) * lively
+    const voice = Math.min(1, Math.max(0, motion.voice)) * (reduced ? 0.3 : 1)
+    this.seconds += dt * (reduced ? 0.18 : 1 + 0.3 * lively)
+    this.drift += dt * ((reduced ? 0.16 : 1 + 0.5 * lively) + 1.72 * motion.spark)
     u.uTime.value = this.seconds
     u.uDrift.value = this.drift
-    u.uCore.value = motion.core
+    // A fala fica quase no máximo o tempo todo; o que marca cada sílaba é a subida da voz.
+    // A subida vira um pulso de luz que sai do núcleo e corre pelos fios.
+    const rise = voice - this.voiceSlow
+    this.voiceSlow += (voice - this.voiceSlow) * (dt === 0 ? 1 : 1 - Math.exp(-dt / 0.12))
+    this.listen(dt, dt === 0 ? 0.35 * voice : Math.min(1, 2.4 * Math.max(0, rise - 0.02) + 0.12 * voice))
+    // Repouso vivo: respiração lenta e um batimento duplo que sai do núcleo. Os dois cedem à voz e ao grave.
+    const beat = this.seconds % 3.4
+    const calm = Math.max(0, 1 - 1.6 * voice - 1.2 * motion.bass)
+    u.uLife.value = life
+    // Só encolhe (0 a 2,2%) e volta: respirar não empurra a borda para fora.
+    u.uBreath.value = life * 0.011 * (1 - Math.cos((this.seconds * 2 * Math.PI) / 5.2))
+    u.uBeat.value = beat / 0.8
+    u.uHeart.value = life * 0.2 * calm
+    const thump = Math.exp(-((beat / 0.07) ** 2)) + 0.6 * Math.exp(-(((beat - 0.36) / 0.07) ** 2))
+    u.uCore.value = motion.core + life * 0.07 * calm * thump
     u.uSwell.value = motion.swell
     u.uPleat.value = motion.pleat
     u.uWave.value = motion.wave
     u.uWaveGain.value = motion.waveGain
     u.uSpark.value = motion.spark
     u.uComb.value = motion.comb
-    u.uVoice.value = motion.voice * (reduced ? 0.3 : 1)
-    // The branch tips respond more slowly than the nucleus.
-    u.uRimVoice.value += (u.uVoice.value - u.uRimVoice.value) * (dt === 0 ? 1 : 1 - Math.exp(-dt / 0.057))
+    u.uVoice.value = voice
+    // Enquanto há voz, o núcleo solta raios finos.
+    u.uFlare.value = Math.min(1, voice * 1.25)
     this.render(quality[this.level].bloom)
+  }
+  // Guarda os pulsos em passos fixos de tempo, do mais novo para o mais antigo. Sem tempo (foto ou
+  // vista instantânea), um brilho fraco proporcional à voz preenche tudo.
+  private listen(dt: number, pulse: number) {
+    const value = Math.round(255 * pulse)
+    const echo = this.echo
+    if (dt <= 0) echo.fill(value)
+    else {
+      this.echoTime += dt
+      const steps = Math.min(ECHO, Math.floor(this.echoTime / ECHO_STEP))
+      if (steps > 0) {
+        this.echoTime -= steps * ECHO_STEP
+        const older = echo[0]
+        echo.copyWithin(steps, 0, ECHO - steps)
+        for (let i = 0; i < steps; i++) echo[i] = Math.round(value + ((older - value) * i) / steps)
+      }
+    }
+    this.echoTex.needsUpdate = true
   }
   private render(bloom: number) {
     const { gl, quad, blur, buffer, glow, halo, finish, camera } = this
@@ -354,6 +413,7 @@ export class Hologram {
     for (const m of materials) m.dispose()
     for (const g of geometries) g.dispose()
     this.shade.dispose()
+    this.echoTex.dispose()
     this.paths.texture.dispose()
     this.quad.geometry.dispose()
     this.blur.dispose()

@@ -10,6 +10,7 @@
     "test": "node --experimental-strip-types --test tests/*.test.ts",
     "test:browser": "node tests/browser.mjs",
     "test:views": "node tests/views.mjs",
+    "test:margins": "node tests/margins.mjs",
     "test:transport": "node tests/transport.mjs",
     "test:portable": "node tests/browser.mjs --local",
     "clip": "node tools/clip.mjs",

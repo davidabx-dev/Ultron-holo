@@ -2,6 +2,7 @@ import './style.css'
 import { Hologram, views } from './scene/hologram'
 import { AudioEngine, type Kind, type Source } from './audio/engine'
 import { icon, type Icon } from './icons'
+import { script, said, type Cue } from './audio/lucia'
 
 const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!
 const all = (s: string) => document.querySelectorAll<HTMLElement>(s)
@@ -14,16 +15,26 @@ const reduced = $<HTMLInputElement>('#reduced')
 const upload = $<HTMLInputElement>('#upload')
 const reducedPreference = matchMedia('(prefers-reduced-motion: reduce)')
 const audio = new AudioEngine(refresh, notice)
-const names = { demo: 'Demonstração', mic: 'Microfone', music: 'Música', voice: 'Voz da IA', mix: 'Mix' }
+const names = {
+  lucia: 'Lúcia',
+  demo: 'Demonstração',
+  mic: 'Microfone',
+  music: 'Música',
+  voice: 'Voz da IA',
+  mix: 'Mix',
+}
 const hints = {
+  lucia: 'A Lúcia fala cinco frases. A voz acende o núcleo e a luz corre pelos fios até as dobras.',
   demo: 'Pulso · 36 s de música eletrônica',
   mic: 'O áudio do microfone é analisado neste dispositivo, sem sair pelos alto-falantes.',
   music: 'Escolha uma faixa do seu dispositivo.',
   voice: 'Use uma gravação de fala. O núcleo reage às sílabas do arquivo.',
   mix: 'A música move as dobras e a voz acende o núcleo. As duas faixas começam juntas.',
 }
-type Mode = Source | 'demo'
-let mode: Mode = 'demo'
+type Mode = Source | 'demo' | 'lucia'
+let mode: Mode = 'lucia'
+let cues: Cue[] = []
+const caption = $('#caption')
 let panel: HTMLElement | undefined,
   selected = 0
 let timer: number,
@@ -31,6 +42,7 @@ let timer: number,
   music: File | undefined,
   voice: File | undefined
 let loadingDemo = false,
+  luciaVoice = false, // as falas da Lúcia ocupam a faixa de voz
   request = 0,
   fileKind: Kind = 'music'
 let scene: Hologram
@@ -128,7 +140,7 @@ function refresh() {
     waiting ? 'stop' : loading ? 'wait' : !audio.playing ? 'play' : live ? 'stop' : 'pause',
   )
   $('#source span').textContent = names[mode]
-  $('#source i').innerHTML = icon(mode === 'demo' ? 'wave' : mode)
+  $('#source i').innerHTML = icon(mode === 'demo' ? 'wave' : mode === 'lucia' ? 'spark' : mode)
   $('#source').ariaLabel = 'Fonte de áudio, ' + names[mode]
   $('#timeline').hidden = live || (!audio.playing && !audio.currentTime)
   seek.max = String(audio.duration || 1)
@@ -157,8 +169,8 @@ async function setMode(next: Mode) {
   const id = ++request
   mode = next
   loadingDemo = false
-  audio.setSource(next === 'demo' ? 'music' : next)
-  if (next === 'demo' || next === 'mic') toggle()
+  audio.setSource(next === 'demo' ? 'music' : next === 'lucia' ? 'voice' : next)
+  if (next === 'demo' || next === 'mic' || next === 'lucia') toggle()
   $('#notice').hidden = true
   if (next !== previous) audio.stop()
   if (next === 'demo' && (previous !== 'demo' || !audio.has('music'))) {
@@ -179,8 +191,32 @@ async function setMode(next: Mode) {
     } finally {
       if (id === request) loadingDemo = false
     }
+  } else if (next === 'lucia' && (!luciaVoice || !audio.has('voice'))) {
+    // As falas gravadas da Lúcia ocupam a faixa de voz. O arquivo de voz da pessoa volta em Voz da IA ou Mix.
+    loadingDemo = true
+    refresh()
+    try {
+      const lucia = await script(events.signal)
+      if (id !== request) return
+      const ok = await audio.load('voice', lucia.file)
+      if (id === request) {
+        if (ok) cues = lucia.cues
+        else mode = 'voice'
+      }
+      if (ok) luciaVoice = true
+    } catch {
+      if (id === request) {
+        mode = 'voice'
+        notice('As falas da Lúcia não carregaram. Abra um arquivo de voz.')
+      }
+    } finally {
+      if (id === request) loadingDemo = false
+    }
   } else if ((next === 'music' || next === 'mix') && music && previous !== 'music' && previous !== 'mix') {
     await audio.load('music', music)
+  }
+  if ((next === 'voice' || next === 'mix') && voice && luciaVoice && id === request) {
+    if (await audio.load('voice', voice)) luciaVoice = false
   }
   refresh()
   if (next === 'mic' && !audio.loading && !audio.playing) await audio.play()
@@ -217,18 +253,23 @@ function setCamera(index: number) {
 }
 function settings() {
   const gain = $<HTMLInputElement>('#gain'),
-    sync = $<HTMLInputElement>('#sync')
+    sync = $<HTMLInputElement>('#sync'),
+    life = $<HTMLInputElement>('#life')
   slider(gain)
   slider(sync)
+  slider(life)
   audio.sensitivity = Number(gain.value) / 100
   audio.offset = Number(sync.value)
+  scene.life = Number(life.value) / 100
   $('#level').textContent = gain.value + '%'
   $('#delay').textContent = (audio.offset > 0 ? '+' : '') + sync.value + ' ms'
+  $('#liveliness').textContent = life.value + '%'
 }
 function reset() {
   reduced.checked = reducedPreference.matches
   $<HTMLInputElement>('#gain').value = '100'
   $<HTMLInputElement>('#sync').value = '0'
+  $<HTMLInputElement>('#life').value = '100'
   settings()
 }
 
@@ -269,7 +310,10 @@ function setupUI() {
       if (id !== request) return
       if (ok) {
         if (kind === 'music') music = file
-        else voice = file
+        else {
+          voice = file
+          luciaVoice = false
+        }
         if (mode !== 'mix' || (music && voice)) toggle()
       }
       refresh()
@@ -323,6 +367,7 @@ function setupUI() {
   )
   $('#gain').addEventListener('input', settings, options)
   $('#sync').addEventListener('input', settings, options)
+  $('#life').addEventListener('input', settings, options)
   $('#reset').addEventListener('click', reset, options)
   reducedPreference.addEventListener('change', () => (reduced.checked = reducedPreference.matches), options)
   $('#full').addEventListener('click', fullscreen, options)
@@ -403,7 +448,14 @@ function setupUI() {
   setCamera(0)
   reset()
   refresh()
-  void setMode('demo')
+  void setMode('lucia')
+}
+// Legenda da Lúcia: as palavras aparecem no instante em que ela as diz.
+function subtitle() {
+  const speaking = mode === 'lucia' && (audio.playing || audio.currentTime > 0)
+  const text = speaking ? said(cues, audio.currentTime) : ''
+  if (caption.textContent !== text) caption.textContent = text
+  caption.classList.toggle('on', !!text)
 }
 function frame(stamp: number) {
   const time = stamp / 1000
@@ -411,6 +463,7 @@ function frame(stamp: number) {
   last = time
   scene.draw(dt, audio.sample(time, reduced.checked), reduced.checked)
   if (audio.playing && !seeking && !$('#timeline').hidden) progress()
+  subtitle()
   animation = requestAnimationFrame(frame)
 }
 function visibility() {
@@ -432,7 +485,15 @@ if (!canvas.getContext('webgl2', { alpha: false, antialias: false })) {
     0,
   )
 } else {
-  scene = new Hologram(canvas)
+  try {
+    scene = new Hologram(canvas)
+  } catch (error) {
+    // Sem esta mensagem, uma falha do WebGL na criação da cena deixava só a tela preta.
+    $('main').hidden = $('header').hidden = true
+    const reason = error instanceof Error ? error.message : String(error)
+    notice('O holograma não iniciou neste navegador: ' + reason, 0)
+    throw error
+  }
   setupUI()
   visibility()
   window.addEventListener('resize', () => scene.resize(), options)

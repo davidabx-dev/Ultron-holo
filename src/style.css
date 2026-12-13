@@ -434,6 +434,30 @@ input::-moz-range-thumb {
   width: 16px;
   height: 16px;
 }
+#caption {
+  z-index: 1;
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--bottom) + 128px);
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: min(88vw, 640px);
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.4;
+  font-weight: 450;
+  color: #e4f8ff;
+  text-align: center;
+  text-shadow:
+    0 0 14px #2fd3ffaa,
+    0 1px 3px #000;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+#caption.on {
+  opacity: 1;
+}
 #notice {
   z-index: 4;
   position: fixed;
@@ -462,6 +486,10 @@ input::-moz-range-thumb {
   :root {
     --bottom: max(17px, env(safe-area-inset-bottom));
     --edge: 18px;
+  }
+  #caption {
+    bottom: calc(var(--bottom) + 112px);
+    font-size: 16px;
   }
   header {
     top: max(19px, env(safe-area-inset-top));

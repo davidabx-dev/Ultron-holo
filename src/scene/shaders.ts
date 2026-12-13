@@ -1,6 +1,7 @@
 export const shared = /* glsl */ `
-uniform float uTime,uScale,uDrift,uCore,uSwell,uPleat,uWave,uWaveGain,uSpark,uComb,uVoice,uRimVoice;
-uniform sampler2D uNoise;
+uniform float uTime,uScale,uDrift,uCore,uSwell,uPleat,uWave,uWaveGain,uSpark,uComb,uVoice;
+uniform float uLife,uBreath,uBeat,uHeart,uFlare;
+uniform sampler2D uNoise,uEcho;
 varying float front,depth;
 const vec3 ice = vec3(.21,.98,1.15);
 const vec3 cyan = vec3(.019,.861,1.);
@@ -9,6 +10,9 @@ const vec3 cobalt = vec3(.0007,.056,.435);
 const vec3 origin = vec3(.028,-.114,.15);
 float sq(float x){return x*x;}
 float pulse(float x){return exp(-x*x);}
+// Voz de pouco tempo atrás: 0 é agora, no núcleo; 1 é meio segundo atrás, na ponta dos fios.
+// Lida pela distância, a luz de cada sílaba sai do núcleo e corre para fora.
+float echo(float d){return texture2D(uEcho,vec2(.0078125+.984375*clamp(d,0.,1.),.5)).r;}
 `
 const motion =
   shared +
@@ -21,6 +25,8 @@ vec3 animate(vec3 p,float distanceToCore,float outside){
   float rift = cos(13.*p.x-.88*t+side*2.);
   float fold = (.6+.4*sin(p.y*13.+phase*.68))*smoothstep(.02,.44,d);
   front=uWaveGain*pulse((distanceToCore-uWave)/.148);
+  // Em repouso, um batimento duplo sai do núcleo e corre até as dobras.
+  front=max(front,uHeart*(pulse((distanceToCore-uBeat)/.12)+.6*pulse((distanceToCore-uBeat+.36)/.12)));
   float ripples=sin(phase-5.*t+2.*rift);
   depth=smoothstep(-.75,.42,dot(cameraPosition*.25,p));
   vec3 flutter = vec3(sin(8.*p.y+t*.56+rift),cos(p.z*12.-t*.7+side),side);
@@ -29,6 +35,17 @@ vec3 animate(vec3 p,float distanceToCore,float outside){
   p+=mix(.023,.009,outside)*flutter*smoothstep(.02,.5,d);
   p+=mix(.011,.004,outside)*vec3(rift,side,ripples)*fold;
   p.x+=uComb*rift*fold;
+  // Vida em repouso: o conjunto balança devagar, uma ondulação gira em volta do oco e o corpo respira.
+  // O balanço gira no plano da tela (eixo da câmera) e a ondulação e a respiração só puxam para dentro.
+  // Assim a silhueta não passa da de repouso, e a margem de 12% vale em qualquer vista.
+  vec3 q=p-origin;
+  float around=atan(q.y,q.x);
+  vec3 axis=normalize(cameraPosition);
+  float tilt=uLife*(.05*sin(t*.31)+.022*sin(t*.53+1.7));
+  q=q*cos(tilt)+cross(axis,q)*sin(tilt)+axis*dot(axis,q)*(1.-cos(tilt));
+  float swim=uLife*mix(.026,.012,outside)*(.5+.5*sin(3.*around-1.15*t+5.*d))*smoothstep(.04,.42,d);
+  q*=1.-uBreath*mix(1.,.45,outside)-swim;
+  p=origin+q;
   p*=min(1.,1.032/max(.01,length(p)));
   return p;
 }
@@ -83,13 +100,18 @@ void main(){
   float seam=pulse((p.y+.42*p.x+.061*sin(18.*p.x)+.092*r.x)*22.)*smoothstep(.48,.7,v);
   float fade=smoothstep(.02,.34,v)*(1.-smoothstep(.74,1.,v));
   float filament=(edge+.36*high)*grain;
+  // Cada sílaba sai do núcleo como um pulso: acende as veias e as dobras no caminho e chega às bainhas.
+  // Só linhas acendem; a superfície continua escura.
+  float wave=echo(clamp(length(p-origin)/.82,0.,1.));
+  float hem=echo(.82);
   float luster=(.55+.45*grain)*fringe;
   float shell=(.04+.96*fade)*(.12+.92*depth);
   vec3 radiance=blue*(.002+.014*sq(grain)+fibers*.14)+cobalt*web*.24;
   radiance+=mix(blue,cyan,.8)*(.024*band+.024*seam+.006*grain);
   radiance+=mix(blue,cyan,.77)*luster*(.16+.38*grain+.36*web);
   radiance+=mix(cyan,ice,.42)*luster*luster*(.36+fibers*.8);
-  radiance+=mix(cyan,ice,.58)*(filament*(4.45+uRimVoice*2.4)+.19*web*band);
+  radiance+=mix(cyan,ice,.58)*(filament*(4.45+hem*4.)+.19*web*band);
+  radiance+=mix(cyan,ice,.35)*wave*(1.7*web+1.3*luster*luster);
   radiance+=cyan*rear*(seam*(.42+1.23*web)+.38*web)*smoothstep(.45,.73,v);
   radiance+=cyan*front*(.19+1.6*luster+web);
   radiance*=shell*(1.-.7*vField.w)*(.25+.52*grain);
@@ -123,7 +145,7 @@ void main(){
   vec3 tint=mix(blue,cyan,smoothstep(.005,.34,vLine.y));
   tint=mix(tint,ice,smoothstep(.54,2.,vLine.y));
   float kick=front*2.8;
-  float voice=mix(uVoice,uRimVoice,d)*(1.5+1.5*(1.-d));
+  float voice=echo(d)*(3.2+2.6*(1.-d));
   float glow=1.10+connected*(.7*pulse(d*3.)+voice+kick+.39*uSpark)+.51*vLine.w*uSpark;
   gl_FragColor=vec4(tint*brightness*glow,0.);
 }`
@@ -153,7 +175,7 @@ void main(){
   float w=(1.+uSpark*.47)*size*uScale;
   float pixels=max(w,1.6);
   amp*=twinkle*min(1.,w/pixels)*(.73+.42*depth);
-  amp*=1.+uSpark*2.8+front*.86;
+  amp*=1.+uSpark*2.8+front*.86+1.4*echo(phase)*(1.-params.w);
   vec3 tint=mix(blue,cyan,smoothstep(.035,.84,amp));
   light=mix(tint,ice,smoothstep(2.,7.,amp))*amp;
   gl_PointSize=pixels;
@@ -171,7 +193,7 @@ varying vec2 coord;
 void main(){
   coord=uv*2.-1.;
   vec4 p=modelViewMatrix*vec4(.028,-.114,.15,1.);
-  p.xy+=.28*coord;
+  p.xy+=.42*coord;
   gl_Position=projectionMatrix*p;
 }`
 export const coreFS =
@@ -179,12 +201,18 @@ export const coreFS =
   /* glsl */ `
 varying vec2 coord;
 void main(){
-  float d=length(coord);
+  // O núcleo é a fonte da voz: acende primeiro e solta raios finos enquanto há fala.
+  float D=length(coord);
+  float d=D*1.5;
   float power=uCore*3.6;
   float r=d/(.61+uCore*.41);
   vec3 glow=vec3(.72,.95,1.)*(6.*pulse(15.*r)+.87*pulse(9.*r));
   glow+=ice*.45*pulse(7.*r)+cyan*.23*pulse(3.7*r)+blue*.099*pulse(2.1*r);
-  gl_FragColor=vec4(glow*power*(.6+.4*smoothstep(-2.,1.,cameraPosition.z))*(1.-smoothstep(.59,1.,d)),0.);
+  glow*=1.-smoothstep(.59,1.,d);
+  float a=atan(coord.y,coord.x)+.05*uTime;
+  float rays=pow(abs(cos(3.*a)),56.)+.5*pow(abs(cos(3.*a+1.5708)),90.);
+  glow+=mix(cyan,ice,.6)*rays*uFlare*.55*pulse(D*2.6)*smoothstep(.02,.1,D);
+  gl_FragColor=vec4(glow*power*(.6+.4*smoothstep(-2.,1.,cameraPosition.z))*(1.-smoothstep(.75,1.,D)),0.);
 }`
 
 export const quadVS = /* glsl */ `
