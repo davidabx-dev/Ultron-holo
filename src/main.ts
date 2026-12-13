@@ -24,12 +24,12 @@ const names = {
   mix: 'Mix',
 }
 const hints = {
-  lucia: 'A Lúcia fala cinco frases. A voz acende o núcleo e a luz corre pelos fios até as dobras.',
+  lucia: 'A Lúcia fala cinco frases. A voz acende o anel em volta do núcleo e a luz corre pelos fios.',
   demo: 'Pulso · 36 s de música eletrônica',
   mic: 'O áudio do microfone é analisado neste dispositivo, sem sair pelos alto-falantes.',
-  music: 'Escolha uma faixa do seu dispositivo.',
-  voice: 'Use uma gravação de fala. O núcleo reage às sílabas do arquivo.',
-  mix: 'A música move as dobras e a voz acende o núcleo. As duas faixas começam juntas.',
+  music: 'Escolha uma faixa. O bumbo manda luz pelos fios, a palma gira a forma e a voz cantada acende o anel.',
+  voice: 'Use uma gravação de fala. O anel em volta do núcleo reage às sílabas do arquivo.',
+  mix: 'A música move as dobras e a voz acende o anel em volta do núcleo. As duas faixas começam juntas.',
 }
 type Mode = Source | 'demo' | 'lucia'
 let mode: Mode = 'lucia'

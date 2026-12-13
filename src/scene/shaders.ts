@@ -1,6 +1,6 @@
 export const shared = /* glsl */ `
 uniform float uTime,uScale,uDrift,uCore,uSwell,uPleat,uWave,uWaveGain,uSpark,uComb,uVoice;
-uniform float uLife,uBreath,uBeat,uHeart,uFlare;
+uniform float uLife,uBreath,uBeat,uHeart,uNeon,uSpin,uPuff,uTwist;
 uniform sampler2D uNoise,uEcho;
 varying float front,depth;
 const vec3 ice = vec3(.21,.98,1.15);
@@ -35,13 +35,18 @@ vec3 animate(vec3 p,float distanceToCore,float outside){
   p+=mix(.023,.009,outside)*flutter*smoothstep(.02,.5,d);
   p+=mix(.011,.004,outside)*vec3(rift,side,ripples)*fold;
   p.x+=uComb*rift*fold;
+  vec3 q=p-origin;
+  float around=atan(q.y,q.x);
+  // A voz incha algumas áreas: a mesma onda de luz que corre pelos fios empurra o miolo por onde passa,
+  // em três lóbulos que giram devagar. Antes da borda a onda some, e a silhueta não cresce.
+  float area=smoothstep(.3,.95,.5+.5*sin(3.*around-.35*t+2.*d));
+  q*=1.+uPuff*echo(d/.82)*area*smoothstep(.05,.25,d)*(1.-smoothstep(.45,.78,d));
   // Vida em repouso: o conjunto balança devagar, uma ondulação gira em volta do oco e o corpo respira.
   // O balanço gira no plano da tela (eixo da câmera) e a ondulação e a respiração só puxam para dentro.
   // Assim a silhueta não passa da de repouso, e a margem de 12% vale em qualquer vista.
-  vec3 q=p-origin;
-  float around=atan(q.y,q.x);
+  // Na música, palmas e caixas somam um tranco nesse mesmo giro.
   vec3 axis=normalize(cameraPosition);
-  float tilt=uLife*(.05*sin(t*.31)+.022*sin(t*.53+1.7));
+  float tilt=uLife*(.05*sin(t*.31)+.022*sin(t*.53+1.7))+uTwist;
   q=q*cos(tilt)+cross(axis,q)*sin(tilt)+axis*dot(axis,q)*(1.-cos(tilt));
   float swim=uLife*mix(.026,.012,outside)*(.5+.5*sin(3.*around-1.15*t+5.*d))*smoothstep(.04,.42,d);
   q*=1.-uBreath*mix(1.,.45,outside)-swim;
@@ -201,18 +206,23 @@ export const coreFS =
   /* glsl */ `
 varying vec2 coord;
 void main(){
-  // O núcleo é a fonte da voz: acende primeiro e solta raios finos enquanto há fala.
+  // O núcleo é um ponto de luz pequeno: a voz quase não o acende nem o aumenta (antes ele virava uma
+  // bola branca com raios em cruz). Em volta, um anel de neon ciano acende com a voz, e dois trechos
+  // mais fortes circulam por ele.
   float D=length(coord);
   float d=D*1.5;
-  float power=uCore*3.6;
-  float r=d/(.61+uCore*.41);
-  vec3 glow=vec3(.72,.95,1.)*(6.*pulse(15.*r)+.87*pulse(9.*r));
+  float core=min(uCore,.62);
+  float r=d/(.61+core*.41);
+  vec3 glow=mix(vec3(.72,.95,1.),ice,.3)*(6.*pulse(15.*r)+.87*pulse(9.*r));
   glow+=ice*.45*pulse(7.*r)+cyan*.23*pulse(3.7*r)+blue*.099*pulse(2.1*r);
-  glow*=1.-smoothstep(.59,1.,d);
-  float a=atan(coord.y,coord.x)+.05*uTime;
-  float rays=pow(abs(cos(3.*a)),56.)+.5*pow(abs(cos(3.*a+1.5708)),90.);
-  glow+=mix(cyan,ice,.6)*rays*uFlare*.55*pulse(D*2.6)*smoothstep(.02,.1,D);
-  gl_FragColor=vec4(glow*power*(.6+.4*smoothstep(-2.,1.,cameraPosition.z))*(1.-smoothstep(.75,1.,D)),0.);
+  glow*=core*3.6*(1.-smoothstep(.59,1.,d));
+  float a=atan(coord.y,coord.x);
+  float ring=.4+.013*sin(3.*a+.9*uTime)+.009*sin(5.*a-1.3*uTime);
+  float x=D-ring;
+  float lap=fract((uSpin-a)/3.14159265);
+  float lit=uNeon*(.25+exp(-3.5*lap));
+  glow+=(mix(cyan,ice,.2)*1.5*pulse(x/.019)+mix(blue,cyan,.65)*.42*pulse(x/.075))*lit;
+  gl_FragColor=vec4(glow*(.6+.4*smoothstep(-2.,1.,cameraPosition.z))*(1.-smoothstep(.75,1.,D)),0.);
 }`
 
 export const quadVS = /* glsl */ `

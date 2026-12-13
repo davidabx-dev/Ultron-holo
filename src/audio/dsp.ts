@@ -1,4 +1,5 @@
 import { Levels, Spectrum } from './spectrum.ts'
+import type { Vocals } from './vocals.ts'
 
 export type Hit = { time: number; strength: number }
 
@@ -215,7 +216,33 @@ function analyzeMusic(pcm: Float32Array, rate: number, hop: number, track: Timel
   fillBeatGaps(track)
 }
 
-export function analyzeFile(pcm: Float32Array, rate: number, kind: 'music' | 'voice'): Timeline {
+// Voz da música (MC, cantor) na mesma grade de 10 ms da faixa: volume da voz × chance de ser voz,
+// menos um piso de 0,2. O detector também marca instrumentos com vibrato no centro (na trilha Pulso,
+// sem voz, marcava 55% dos quadros); com o piso, 21%, fraco na média e acima de 0,5 em 2,5% dos
+// quadros, e os trechos cantados da faixa de teste seguem acesos em ~73% dos quadros.
+const FLOOR = 0.2
+function singing(track: Timeline, vocals: Vocals) {
+  const last = vocals.chance.length - 1
+  for (let i = 0; i < track.voice.length; i++) {
+    const g = (i * track.hop - vocals.delay) * vocals.fps
+    if (g < 0 || g > last) continue
+    const a = Math.floor(g),
+      b = Math.min(last, a + 1),
+      w = g - a
+    const chance = vocals.chance[a] + (vocals.chance[b] - vocals.chance[a]) * w
+    const level = vocals.level[a] + (vocals.level[b] - vocals.level[a]) * w
+    const voice = Math.max(0, chance * Math.min(1, level) - FLOOR) / (1 - FLOOR)
+    track.voice[i] = voice
+    track.gate[i] = voice > 0 ? 1 : 0
+  }
+}
+
+export function analyzeFile(
+  pcm: Float32Array,
+  rate: number,
+  kind: 'music' | 'voice',
+  vocals?: Vocals | null,
+): Timeline {
   if (!Number.isFinite(rate) || rate < 1000) throw new RangeError('Taxa de amostragem inválida')
   const hop = Math.round(rate * 0.01)
   const frames = Math.ceil(pcm.length / hop)
@@ -232,6 +259,7 @@ export function analyzeFile(pcm: Float32Array, rate: number, kind: 'music' | 'vo
   }
   if (kind === 'music') {
     analyzeMusic(pcm, rate, hop, track)
+    if (vocals) singing(track, vocals)
   } else {
     const detector = new VoiceDetector(false)
     for (let i = 0; i < frames; i++) {

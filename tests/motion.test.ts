@@ -75,7 +75,9 @@ test('Voz atenua só a luminosidade da música, preserva o tempo e libera após 
   solo.sample(0, false, 1, 0, 0, music)
   const combined = mix.sample(1.04, false, 1, 1.04, 0, music, speech)
   const beat = solo.sample(1.04, false, 1, 1.04, 0, music)
-  assert.ok(combined.core > beat.core + 1)
+  // A voz quase não acende o núcleo (antes ele estourava em branco); ela vai para o anel e os fios.
+  assert.ok(combined.core > beat.core && combined.core < beat.core + 0.13)
+  assert.ok(combined.voice > 0.9)
   assert.equal(combined.waveGain, 0.75 * beat.waveGain)
   assert.equal(combined.wave, beat.wave)
   assert.equal(combined.swell, beat.swell)
@@ -102,4 +104,49 @@ test('Transiente agudo move o pente lateral sem gerar onda grave e respeita movi
     assert.equal(attack.comb, 0.006 * (reduced ? 0.3 : 1))
     assert.ok(motion.sample(1.25, reduced, 1, 1.25, 0, music).comb < 0.00002)
   }
+})
+
+test('Bumbo manda um pulso curto pelos fios e some em 0,25 s', () => {
+  const sample = createMotion()
+  assert.equal(sample(0.99, quiet, hit).pump, 0)
+  assert.equal(sample(1, quiet, hit).pump, 1)
+  assert.ok(Math.abs(sample(1.05, quiet, hit).pump - Math.exp(-1)) < 1e-9)
+  assert.ok(sample(1.25, quiet, hit).pump < 0.01)
+  assert.ok(createMotion()(1, quiet, hit, true).pump <= 0.3 + 1e-9)
+})
+
+test('Palma dá um tranco no giro, alterna o lado e a mola traz de volta', () => {
+  for (const reduced of [false, true]) {
+    const music = timeline()
+    music.accents.push({ time: 1, strength: 1 }, { time: 3, strength: 1 })
+    const motion = new FileMotion()
+    let first = 0,
+      second = 0,
+      settled = 0
+    for (let frame = 0; frame <= 60 * 5; frame++) {
+      const t = frame / 60
+      const m = motion.sample(t, reduced, 1, t, 0, music)
+      if (t < 2) first = Math.abs(m.twist) > Math.abs(first) ? m.twist : first
+      else if (t < 2.9) settled = Math.max(settled, Math.abs(m.twist))
+      else second = Math.abs(m.twist) > Math.abs(second) ? m.twist : second
+    }
+    const peak = (reduced ? 0.3 : 1) * 0.039
+    assert.ok(Math.abs(Math.abs(first) - peak) < 0.25 * peak, `pico ${first}`)
+    assert.ok(Math.sign(first) === -Math.sign(second), 'o segundo tranco vai para o outro lado')
+    assert.ok(settled < 0.05 * peak, `volta ao centro: ${settled}`)
+  }
+})
+
+test('Sem arquivo de voz, a voz cantada na música acende como a fala', () => {
+  const music = timeline()
+  music.voice.fill(0.8)
+  music.gate.fill(1)
+  const motion = new FileMotion()
+  let m = motion.sample(0, false, 1, 0, 0, music)
+  for (let frame = 1; frame <= 30; frame++) m = motion.sample(frame / 60, false, 1, frame / 60, 0, music)
+  assert.ok(m.voice > 0.75)
+  const speech = timeline()
+  const mixed = new FileMotion()
+  for (let frame = 0; frame <= 30; frame++) m = mixed.sample(frame / 60, false, 1, frame / 60, 0, music, speech)
+  assert.ok(m.voice < 0.01, 'com arquivo de voz, só ele conta')
 })

@@ -1,12 +1,12 @@
 # Ultron Holo
 
-Holograma 3D interativo que reage à fala, aos graves e aos agudos. Abre com a **Lúcia**, que fala cinco frases gravadas, com legenda. O navegador cria a geometria e processa o áudio no dispositivo. Funciona sem conta ou chave de API. A cena usa WebGL 2, inclusive em telas sensíveis ao toque.
+Holograma 3D interativo que reage à fala, ao bumbo, às palmas e à voz de quem canta na música. Abre com a **Lúcia**, que fala cinco frases gravadas, com legenda. O navegador cria a geometria e processa o áudio no dispositivo. Funciona sem conta ou chave de API. A cena usa WebGL 2, inclusive em telas sensíveis ao toque.
 
 ## Experimentar
 
 [Baixar o HTML portátil](https://github.com/davidabx-dev/Ultron-holo/raw/refs/heads/main/entrega/Ultron-Holo.html) · [Vídeo de 10 segundos](entrega/Ultron-Holo.mp4) · [Oito vistas e reações ao áudio](entrega/Vistas.png) · [Pacote ZIP](https://github.com/davidabx-dev/Ultron-holo/raw/refs/heads/main/entrega/Ultron-Holo.zip)
 
-O vídeo, as vistas e o ZIP mostram a versão anterior, sem a Lúcia e sem o movimento de repouso novo. O HTML portátil está atualizado.
+O vídeo, as vistas e o ZIP mostram a versão anterior: sem a Lúcia, sem o anel de neon, sem o movimento de repouso novo e sem as reações novas à música. O HTML portátil está atualizado.
 
 Abra o arquivo baixado `Ultron-Holo.html` em um navegador atual com WebGL 2 e pressione **Reproduzir**. O arquivo contém o código, as fontes, as cinco falas da Lúcia e a trilha instrumental *Pulso* de 36 segundos. Se o navegador limitar arquivos locais, use o servidor local abaixo.
 
@@ -16,9 +16,9 @@ O menu de fonte começa em **Lúcia**. **Demonstração** toca a trilha *Pulso*.
 
 | Entrada | Funcionamento |
 | --- | --- |
-| Lúcia | Toca cinco falas gravadas em português, com legenda palavra por palavra. A voz acende o núcleo, e cada sílaba solta um pulso de luz que corre pelos fios até as dobras. A forma quase não se dobra com a voz. |
-| Microfone | Pede permissão ao selecionar. A fala ilumina o núcleo. O áudio captado fica fora dos alto-falantes. Pare ou troque a fonte para liberar o microfone. Use HTTPS ou localhost. |
-| Música | Abra um arquivo de áudio local, aguarde a análise e pressione Reproduzir. Os ataques de grave lançam ondas e os agudos acentuam as faíscas. |
+| Lúcia | Toca cinco falas gravadas em português, com legenda palavra por palavra. A voz acende um anel de neon em volta do núcleo, e cada sílaba solta um pulso de luz que corre pelos fios e incha algumas áreas do miolo por onde passa. A forma quase não se dobra com a voz. |
+| Microfone | Pede permissão ao selecionar. A fala acende o anel em volta do núcleo. O áudio captado fica fora dos alto-falantes. Pare ou troque a fonte para liberar o microfone. Use HTTPS ou localhost. |
+| Música | Abra um arquivo de áudio local, aguarde a análise e pressione Reproduzir. Cada bumbo faz a forma pulsar, lança uma onda e manda um pulso de luz pelos fios. Palmas e caixas dão um tranco no giro, que volta sozinho. Se alguém canta ou fala na faixa estéreo, essa voz acende o anel como a da Lúcia. |
 | Voz da IA | Abra uma gravação de fala ou de síntese de voz. A análise acompanha a energia da gravação. A geração de fala fica a cargo do sistema que produz o arquivo. |
 | Mix | Escolha uma música e um arquivo de voz. A reprodução começa no mesmo instante e cada faixa é analisada em separado. |
 
@@ -47,6 +47,7 @@ Abra [localhost na porta 3000](http://localhost:3000/). Para gerar o aplicativo 
 | `src/audio/engine.ts` e `motion.ts` | Reprodução, mixagem, sincronização e movimento |
 | `src/audio/lucia.ts` e `public/lucia/` | Falas da Lúcia: cinco MP3, o texto, o tempo de cada palavra para a legenda e a montagem numa só faixa de voz |
 | `src/audio/dsp.ts` e `spectrum.ts` | Envelope de fala, FFT, ataques e pulsação |
+| `src/audio/vocals.ts` | Voz dentro da música: centro do estéreo, vogais sustentadas e tremor dos harmônicos |
 | `src/audio/capture.js`, `microphone.ts` e `analysis*.ts` | AudioWorklet, análise em Worker e alternativa com AnalyserNode |
 | `tools/` | Geração da música, HTML portátil e vídeo de dez segundos |
 | `tests/` | Verificações e medições reproduzíveis |
@@ -68,9 +69,23 @@ O balanço gira em volta do eixo da câmera, e a respiração e a ondulação s�
 
 O batimento cede quando há voz ou grave. Os valores acima são do padrão, 100% em **Movimento em repouso**. O controle muda a amplitude e a velocidade juntas: em 0% não há respiração, balanço, ondulação nem batimento, e a velocidade volta à da versão anterior. **Reduzir movimento** deixa tudo isso em 25%.
 
-**Voz.** A voz quase não dobra a membrana: a dobra caiu de 0,026 para 0,004 por unidade de voz. Em troca, o núcleo acende e solta raios finos enquanto há fala.
+**Voz.** A voz quase não dobra a membrana: a dobra caiu de 0,026 para 0,004 por unidade de voz. O núcleo também quase não muda com a voz: ele virava uma bola branca com raios em cruz, e agora sobe só 0,12 por unidade de voz, com tamanho limitado. A luz da voz vai para um **anel de neon** em volta do núcleo: um traço ciano fino com brilho em volta, que acende com a voz e apaga em cerca de meio segundo. Dois trechos mais fortes circulam pelo anel, mais rápido quanto mais forte a voz. Em repouso fica um traço fraco girando devagar.
 
 Numa fala, a voz fica perto do máximo quase o tempo todo. O que marca cada sílaba é a subida da voz. Cada subida vira um pulso guardado num histórico de 0,7 s, numa textura de 64 posições. Os shaders leem esse histórico pela distância ao núcleo, e assim o pulso corre do núcleo até as bainhas, acendendo só veias, dobras e fios. A superfície continua escura. A imagem de referência da voz (09) mostra o mesmo: núcleo aceso e luz pelas veias.
+
+O mesmo pulso **incha algumas áreas** do miolo por onde passa: três lóbulos que giram devagar crescem até 14% na direção oposta ao núcleo. O inchaço some antes da borda, então a silhueta não cresce. Em quadros de fala, ele muda de 2% a 4% dos pixels da imagem, ou de 10% a 17% da parte acesa, e o contorno fica no mesmo lugar.
+
+**Música.** O bumbo faz o papel de coração. A forma pulsa dentro do limite de raio: numa faixa de funk a 130 BPM, o tamanho visível sobe de 2% a 4% a cada bumbo. Uma onda rápida sai do núcleo e chega à borda em 0,11 s, como na versão anterior.
+
+A novidade é um pulso curto que cada bumbo manda pelo mesmo histórico de luz da voz. O pulso leva 0,7 s para atravessar, e a 130 BPM os bumbos vêm a cada 0,46 s. Por isso a luz vira um fluxo contínuo pelos fios do miolo, e não uma piscada por bumbo. Ligando e desligando só esse pulso na mesma faixa, o miolo fica em média de 3 a 6 níveis (de 255) mais claro, com picos de 17. O clarão do núcleo no bumbo ficou menor que antes, porque o tamanho do núcleo agora tem limite.
+
+Palmas e caixas dão um tranco de cerca de 2° no giro, alternando o lado, e uma mola de 2 Hz traz a forma de volta. Na mesma faixa, o desvio-padrão da inclinação subiu de 2,6° para 3,2°.
+
+A voz de quem canta ou fala na música vem de um detector trazido do projeto AI-particulas, com a mesma calibração. Ele procura energia sustentada no centro do estéreo, na faixa da voz, e harmônicos que se movem. Sem arquivo de voz, essa voz faz o papel da fala: acende o anel, solta pulsos e incha as áreas. Limites medidos:
+
+- Na mesma faixa de funk, os trechos cantados acendem em cerca de 73% dos quadros, e o trecho só de batida em 21%, fraco.
+- Instrumento com vibrato no centro engana o detector. Na trilha *Pulso*, que não tem voz, ele acendia 55% dos quadros. Com um piso de 0,2 no valor da voz, acende 21% dos quadros: fraco na média, mas acima da metade da força em 2,5% deles.
+- Áudio mono não passa pelo detector: sem o estéreo, ele confunde instrumento com voz.
 
 **Falas da Lúcia.** Vêm do projeto AI-particulas, na versão Lúcia 2.0: Leda, uma voz pronta do Gemini (modelo `gemini-2.5-flash-preview-tts`). Não é cópia nem clone de voz de ninguém.
 
@@ -91,7 +106,7 @@ npm run test:margins
 npm run test:render
 ```
 
-O teste de interface começa pela Lúcia: espera as falas carregarem, toca e confere a legenda. Depois troca para a **Demonstração** e segue o roteiro anterior. Consulte [as medições de áudio](tests/audio.md) e [o relatório de verificação](tests/resultados.md). As imagens e as margens medidas ficam em `test-results/views`. O teste de margens no tempo desenha a fala inteira da Lúcia e mais 8 s de repouso, com Movimento em repouso em 100% e 200%, e exige 12% de preto em cada borda em todos os quadros medidos. O teste portátil entrega o conteúdo do HTML em memória com o acesso à rede desabilitado. O teste de desempenho usa o agendador real do navegador e força uma perda e restauração do contexto gráfico.
+O teste de interface começa pela Lúcia: espera as falas carregarem, toca e confere a legenda. Depois troca para a **Demonstração** e segue o roteiro anterior. Consulte [as medições de áudio](tests/audio.md) e [o relatório de verificação](tests/resultados.md). As imagens e as margens medidas ficam em `test-results/views`. O teste de margens no tempo desenha a fala inteira da Lúcia e mais 8 s de repouso, com Movimento em repouso em 100% e 200%, e a trilha *Pulso* inteira, com bumbos e palmas. Ele exige 12% de preto em cada borda em todos os quadros medidos. O teste portátil entrega o conteúdo do HTML em memória com o acesso à rede desabilitado. O teste de desempenho usa o agendador real do navegador e força uma perda e restauração do contexto gráfico.
 
 Para gerar o vídeo silencioso com o roteiro D, execute `npm run clip` com o servidor de desenvolvimento ativo. O vídeo usa curvas simuladas de voz e oito impactos em dez segundos. No aplicativo interativo os eventos vêm do áudio. A trilha incluída em `public/pulso.mp3` pode ser regenerada com `python3 tools/demo.py` usando NumPy, SciPy e FFmpeg.
 

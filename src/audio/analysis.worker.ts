@@ -1,4 +1,5 @@
 import { analyzeFile, VoiceDetector } from './dsp.ts'
+import { analyzeVocals } from './vocals.ts'
 
 type Analysis =
   | { kind: 'music' | 'voice'; channels: Float32Array[]; rate: number }
@@ -28,6 +29,14 @@ self.onmessage = ({ data }: MessageEvent<Analysis>) => {
   }
 
   const { channels, rate, kind } = data
+  // A voz da música vem do centro do estéreo: medida antes de misturar os canais. Se falhar, a música
+  // segue sem ela.
+  let vocals = null
+  try {
+    if (kind === 'music' && channels.length > 1) vocals = analyzeVocals(channels[0], channels[1], rate)
+  } catch {
+    vocals = null
+  }
   const mono = channels[0]
   if (channels.length > 1) {
     for (let ch = 1; ch < channels.length; ch++) {
@@ -36,7 +45,7 @@ self.onmessage = ({ data }: MessageEvent<Analysis>) => {
     }
     for (let i = 0; i < mono.length; i++) mono[i] /= channels.length
   }
-  const result = analyzeFile(mono, rate, kind)
+  const result = analyzeFile(mono, rate, kind, vocals)
   const arrays = [result.voice, result.gate, result.bass, result.mid, result.air]
   self.postMessage(result, { transfer: [...new Set(arrays.map((a) => a.buffer))] })
 }

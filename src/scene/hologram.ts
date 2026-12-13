@@ -90,6 +90,8 @@ export class Hologram {
   private echoTex = echoTexture(this.echo)
   private echoTime = 0
   private voiceSlow = 0
+  private neon = 0
+  private spin = 0
   private paths = filaments()
   private detail = [membrane(1, 240, 100), membrane(0), this.paths.ribbons]
   private coarse = [membrane(1, 120, 50), membrane(0, 160, 72), this.paths.lightRibbons]
@@ -108,7 +110,10 @@ export class Hologram {
     uBreath: { value: 0 },
     uBeat: { value: 0 },
     uHeart: { value: 0 },
-    uFlare: { value: 0 },
+    uNeon: { value: 0 },
+    uSpin: { value: 0 },
+    uPuff: { value: 0 },
+    uTwist: { value: 0 },
     uEcho: { value: this.echoTex },
     uDrift: { value: 0 },
     uScale: { value: 1 },
@@ -316,7 +321,9 @@ export class Hologram {
     // A subida vira um pulso de luz que sai do núcleo e corre pelos fios.
     const rise = voice - this.voiceSlow
     this.voiceSlow += (voice - this.voiceSlow) * (dt === 0 ? 1 : 1 - Math.exp(-dt / 0.12))
-    this.listen(dt, dt === 0 ? 0.35 * voice : Math.min(1, 2.4 * Math.max(0, rise - 0.02) + 0.12 * voice))
+    // Com música, cada bumbo também manda um pulso pelos mesmos fios, como o coração bombeando.
+    const syllable = dt === 0 ? 0.35 * voice : Math.min(1, 2.4 * Math.max(0, rise - 0.02) + 0.12 * voice)
+    this.listen(dt, Math.max(syllable, 0.9 * Math.min(1, motion.pump)))
     // Repouso vivo: respiração lenta e um batimento duplo que sai do núcleo. Os dois cedem à voz e ao grave.
     const beat = this.seconds % 3.4
     const calm = Math.max(0, 1 - 1.6 * voice - 1.2 * motion.bass)
@@ -334,8 +341,15 @@ export class Hologram {
     u.uSpark.value = motion.spark
     u.uComb.value = motion.comb
     u.uVoice.value = voice
-    // Enquanto há voz, o núcleo solta raios finos.
-    u.uFlare.value = Math.min(1, voice * 1.25)
+    // Anel de neon em volta do núcleo: acende com a voz e apaga devagar; dois trechos mais fortes
+    // circulam, mais rápido quanto mais forte a voz. Em repouso fica só um traço fraco girando devagar.
+    this.neon += (voice - this.neon) * (dt === 0 ? 1 : 1 - Math.exp(-dt / (voice > this.neon ? 0.05 : 0.45)))
+    this.spin += dt * (reduced ? 0.3 : 0.5 + 5 * this.neon)
+    u.uNeon.value = 0.08 + 0.92 * this.neon
+    u.uSpin.value = this.spin % (2 * Math.PI)
+    // A onda de luz da voz também incha algumas áreas do miolo por onde passa.
+    u.uPuff.value = reduced ? 0.04 : 0.14
+    u.uTwist.value = motion.twist
     this.render(quality[this.level].bloom)
   }
   // Guarda os pulsos em passos fixos de tempo, do mais novo para o mais antigo. Sem tempo (foto ou

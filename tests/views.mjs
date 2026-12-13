@@ -76,10 +76,12 @@ try {
       bass: 0,
       mid: 0,
       air: 0,
+      pump: 0,
+      twist: 0,
     }
     // Limites simultâneos do kernel, mesmo quando seus picos ocorrem em instantes distintos.
     const peak = {
-      core: 1.7,
+      core: 0.62,
       swell: 0.081,
       pleat: 0.037,
       spark: 0.73,
@@ -90,12 +92,15 @@ try {
       bass: 1,
       mid: 1,
       air: 1,
+      // Bumbo no pico do pulso pelos fios e o maior tranco de giro de duas palmas seguidas.
+      pump: 1,
+      twist: 0.06,
     }
     const motion = {
       repouso: idle,
       maximo: peak,
-      // A voz quase não dobra a membrana (0,004); ela acende o núcleo e os fios.
-      voz: { ...idle, core: 1.44, pleat: 0.004, voice: 1 },
+      // A voz quase não dobra a membrana (0,004); ela acende o anel em volta do núcleo e os fios.
+      voz: { ...idle, core: 0.36, pleat: 0.004, voice: 1 },
       batida: { ...peak, core: 0.46, voice: 0, pleat: 0.011, wave: 0.59, waveGain: 0.58 },
     }
     const sheet = document.createElement('canvas')

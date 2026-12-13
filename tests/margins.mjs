@@ -1,5 +1,6 @@
 // Margem livre ao longo do tempo: a fala inteira da Lúcia e mais 8 s de repouso, com Movimento em
-// repouso em 100% e 200%. O teste de vistas confere instantes parados; este confere o movimento.
+// repouso em 100% e 200%, e a trilha Pulso inteira (bumbo, palmas e o giro que elas dão).
+// O teste de vistas confere instantes parados; este confere o movimento.
 // Com o Vite de desenvolvimento ativo, execute npm run test:margins.
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
@@ -11,10 +12,11 @@ const browser = await chromium.launch({
 })
 const errors = []
 try {
-  for (const [w, h, life] of [
-    [390, 844, 1],
-    [390, 844, 2],
-    [720, 720, 2],
+  for (const [w, h, life, source] of [
+    [390, 844, 1, 'lucia'],
+    [390, 844, 2, 'lucia'],
+    [720, 720, 2, 'lucia'],
+    [390, 844, 1, 'pulso'],
   ]) {
     const page = await browser.newPage({ viewport: { width: w, height: h } })
     page.on('pageerror', (e) => errors.push(e.message))
@@ -29,19 +31,31 @@ try {
       }),
     )
     await page.goto((process.env.BASE_URL || 'http://localhost:3000') + '/__margins')
-    const worst = await page.evaluate(async (life) => {
+    const worst = await page.evaluate(async ([life, source]) => {
       const { Hologram } = await import('/src/scene/hologram.ts')
       const { FileMotion } = await import('/src/audio/motion.ts')
       const { analyzeFile } = await import('/src/audio/dsp.ts')
+      const { analyzeVocals } = await import('/src/audio/vocals.ts')
       const { script } = await import('/src/audio/lucia.ts')
-      const bytes = await (await script(new AbortController().signal)).file.arrayBuffer()
-      const rate = new DataView(bytes).getUint32(24, true)
-      const pcm = Float32Array.from(
-        new Int16Array(bytes, 44, (bytes.byteLength - 44) >> 1),
-        (x) => x / 32768,
-      )
-      const speech = analyzeFile(pcm, rate, 'voice')
-      const duration = pcm.length / rate
+      let speech, music, duration
+      if (source === 'pulso') {
+        // Como no Worker da página: voz da música pelo estéreo, depois a mistura mono.
+        const bytes = await (await fetch('/pulso.mp3')).arrayBuffer()
+        const buffer = await new OfflineAudioContext(1, 1, 48000).decodeAudioData(bytes)
+        const [left, right] = [0, 1].map((c) => buffer.getChannelData(Math.min(c, buffer.numberOfChannels - 1)))
+        const mono = left.map((x, i) => 0.5 * (x + right[i]))
+        music = analyzeFile(mono, buffer.sampleRate, 'music', analyzeVocals(left, right, buffer.sampleRate))
+        duration = buffer.duration
+      } else {
+        const bytes = await (await script(new AbortController().signal)).file.arrayBuffer()
+        const rate = new DataView(bytes).getUint32(24, true)
+        const pcm = Float32Array.from(
+          new Int16Array(bytes, 44, (bytes.byteLength - 44) >> 1),
+          (x) => x / 32768,
+        )
+        speech = analyzeFile(pcm, rate, 'voice')
+        duration = pcm.length / rate
+      }
       const canvas = document.querySelector('canvas')
       const holo = new Hologram(canvas)
       holo.life = life
@@ -52,7 +66,8 @@ try {
       let worst = { margin: 1, time: 0 }
       for (let i = 0; i < Math.ceil((duration + 8) * 30); i++) {
         const t = i / 30
-        const m = motion.sample(t, false, 1, t, 0, undefined, t < duration ? speech : undefined)
+        const live = t < duration
+        const m = motion.sample(t, false, 1, t, 0, live ? music : undefined, live ? speech : undefined)
         holo.draw(1 / 30, m, false, false)
         if (i % 3) continue
         // Lido na mesma tarefa do desenho. readPixels começa pela última linha da tela.
@@ -74,10 +89,11 @@ try {
         if (margin < worst.margin) worst = { margin, time: t }
       }
       return worst
-    }, life)
+    }, [life, source])
     const margin = (100 * worst.margin).toFixed(2)
-    console.log(`${w} × ${h}, movimento ${100 * life}%: menor margem ${margin}% em ${worst.time.toFixed(1)} s`)
-    if (worst.margin < 0.12) errors.push(`${w}x${h} com movimento ${100 * life}% e margem de ${margin}%`)
+    const name = source === 'pulso' ? 'Pulso' : 'Lúcia'
+    console.log(`${name}, ${w} × ${h}, movimento ${100 * life}%: menor margem ${margin}% em ${worst.time.toFixed(1)} s`)
+    if (worst.margin < 0.12) errors.push(`${name} em ${w}x${h} com movimento ${100 * life}% e margem de ${margin}%`)
     await page.close()
   }
   assert.deepEqual(errors, [])

@@ -12,6 +12,10 @@ export type Motion = {
   bass: number
   mid: number
   air: number
+  // Bumbo: pulso curto que o holograma manda pelos fios, como o coração bombeando.
+  pump: number
+  // Palma e caixa: giro rápido no plano da tela (radianos), que volta sozinho.
+  twist: number
 }
 
 export type Features = {
@@ -31,6 +35,9 @@ function follow(x: number, target: number, dt: number, up: number, down: number)
 // All timestamps in seconds. The same output object is updated on every sample.
 export function createMotion() {
   let last: number | undefined
+  let snap = 0,
+    spin = 0,
+    side = 1
   const m: Motion = {
     voice: 0,
     bass: 0,
@@ -43,6 +50,8 @@ export function createMotion() {
     wave: 2,
     waveGain: 0,
     comb: 0,
+    pump: 0,
+    twist: 0,
   }
   return (time: number, f: Features, hit: Hit | null, reduced = false) => {
     const dt = last === undefined ? 0 : Math.max(0, time - last)
@@ -58,9 +67,23 @@ export function createMotion() {
     const kick = strength * phase * Math.exp(1 - phase)
     const amount = reduced ? 0.3 : 1
     const brightness = 1 - 0.25 * unit(f.gate)
-    m.core = 0.24 + 0.04 * Math.sin(time * 1.1) + amount * (1.2 * m.voice + 0.22 * kick * brightness)
+    // A voz quase não acende o núcleo (ele ficava branco e grande na fala): a luz dela vai para o anel
+    // de neon e para os fios (veja hologram.ts). O bumbo ainda dá um clarão curto.
+    m.core = 0.24 + 0.04 * Math.sin(time * 1.1) + amount * (0.12 * m.voice + 0.22 * kick * brightness)
+    m.pump = live ? amount * strength * Math.exp(-age / 0.05) * brightness : 0
+    // Cada palma ou caixa dá um tranco no giro, alternando o lado; uma mola (2 Hz) traz de volta.
+    const accent = unit(f.accent)
+    const jump = accent - snap * Math.exp(-dt / 0.04)
+    snap = accent
+    if (jump > 0.15) {
+      spin += side * amount * 0.9 * jump
+      side = -side
+    }
+    const k = (2 * Math.PI * 2) ** 2
+    spin += (-k * m.twist - 12.6 * spin) * Math.min(dt, 0.05)
+    m.twist += spin * Math.min(dt, 0.05)
     m.swell = amount * (0.006 * Math.sin(time * 1.1) + 0.015 * m.bass + 0.06 * kick)
-    // A voz quase não dobra a membrana: ela acende o núcleo e a luz corre pelos fios (veja hologram.ts).
+    // A voz quase não dobra a membrana: ela acende o anel de neon e a luz corre pelos fios (veja hologram.ts).
     m.pleat = amount * (0.004 * m.voice + 0.011 * m.mid)
     m.spark = amount * (0.55 * m.air + 0.18 * kick) * brightness
     m.wave = live ? age / 0.11 : 2
@@ -122,6 +145,10 @@ export class FileMotion {
       if (speech && t >= start) {
         f.voice = interpolate(speech.voice, t / speech.hop) * sensitivity
         f.gate = interpolate(speech.gate, t / speech.hop)
+      } else if (music && t >= start) {
+        // Sem arquivo de voz, a voz de quem canta ou fala na música faz o mesmo papel.
+        f.voice = interpolate(music.voice, t / music.hop) * sensitivity
+        f.gate = interpolate(music.gate, t / music.hop)
       } else {
         f.voice = (mic?.voice ?? 0) * sensitivity
         f.gate = mic?.gate ?? 0
